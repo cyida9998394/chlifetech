@@ -5,7 +5,7 @@ export const MAX_CONTACT_LENGTH = 100;
 export const CONTACT_METHODS = [
   { value: "email", label: "Email", placeholder: "you@example.com" },
   { value: "phone", label: "電話", placeholder: "0912-345-678" },
-  { value: "line", label: "LINE ID", placeholder: "你的 LINE ID" },
+  { value: "line", label: "LINE ID", placeholder: "您的 LINE ID" },
 ] as const;
 
 export type ContactMethod = (typeof CONTACT_METHODS)[number]["value"];

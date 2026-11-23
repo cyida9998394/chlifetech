@@ -8,6 +8,8 @@ import PasswordStrength from "@/components/password-strength";
 import PasswordInput from "@/components/password-input";
 import {
   RESEND_COOLDOWN_SECONDS,
+  RequiredMark,
+  RequiredNote,
   buttonClass,
   inputClass,
   labelClass,
@@ -101,9 +103,13 @@ export default function ForgotPasswordForm() {
           如果 <span className="font-medium text-ink">{email}</span>{" "}
           有註冊過，我們已寄出驗證碼，請在 10 分鐘內輸入。
         </p>
+        <RequiredNote />
         <form onSubmit={handleReset} className="mt-8 flex flex-col gap-4">
           <label className={labelClass}>
-            6 位數驗證碼
+            <span>
+              6 位數驗證碼
+              <RequiredMark />
+            </span>
             <input
               inputMode="numeric"
               autoComplete="one-time-code"
@@ -116,7 +122,10 @@ export default function ForgotPasswordForm() {
             />
           </label>
           <label className={labelClass}>
-            新密碼
+            <span>
+              新密碼
+              <RequiredMark />
+            </span>
             <PasswordInput
               required
               autoComplete="new-password"
@@ -161,10 +170,14 @@ export default function ForgotPasswordForm() {
     <AuthShell>
       <p className="text-xs font-medium tracking-[0.3em] text-ink/40">FORGOT PASSWORD</p>
       <h1 className="mt-3 text-2xl font-black text-ink">忘記密碼</h1>
-      <p className="mt-3 text-sm text-ink/60">輸入註冊時使用的 Email，我們會寄驗證碼給你。</p>
+      <p className="mt-3 text-sm text-ink/60">輸入註冊時使用的 Email，我們會寄驗證碼給您。</p>
+      <RequiredNote />
       <form onSubmit={handleRequest} className="mt-8 flex flex-col gap-4">
         <label className={labelClass}>
-          Email
+          <span>
+            Email
+            <RequiredMark />
+          </span>
           <input
             type="email"
             required

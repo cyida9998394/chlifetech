@@ -22,14 +22,17 @@ import {
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const { email, password, emailValid } = parseCredentials(body);
-  const { name, nickname } = parseProfile(body);
+  const profile = parseProfile(body);
+  const { name } = profile;
+  // 暱稱選填，沒填就用姓名（超過暱稱長度上限時取前面幾個字）
+  const nickname = profile.nickname || name.slice(0, MAX_NICKNAME_LENGTH);
 
   if (!name || name.length > MAX_NAME_LENGTH) {
     return NextResponse.json({ error: "請輸入姓名。" }, { status: 400 });
   }
-  if (!nickname || nickname.length > MAX_NICKNAME_LENGTH) {
+  if (nickname.length > MAX_NICKNAME_LENGTH) {
     return NextResponse.json(
-      { error: `請輸入暱稱（最多 ${MAX_NICKNAME_LENGTH} 個字）。` },
+      { error: `暱稱最多 ${MAX_NICKNAME_LENGTH} 個字。` },
       { status: 400 },
     );
   }

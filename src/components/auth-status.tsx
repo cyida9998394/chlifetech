@@ -75,7 +75,7 @@ export default function AuthStatus() {
 
   if (!user) {
     return (
-      <div className="flex items-center gap-3 text-sm">
+      <div className="flex items-center gap-2 text-sm sm:gap-3">
         <Link href="/login" aria-label="會員登入" className={pillClass}>
           <LoginIcon className="h-4 w-4" />
           <span className="hidden sm:inline">會員登入</span>
@@ -90,7 +90,7 @@ export default function AuthStatus() {
   }
 
   return (
-    <div className="flex items-center gap-3 text-sm">
+    <div className="flex items-center gap-2 text-sm sm:gap-3">
       <span className="hidden max-w-40 truncate text-ink/70 md:inline" title={user.email}>
         您好，{user.nickname}
       </span>

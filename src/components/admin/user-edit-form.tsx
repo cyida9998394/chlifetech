@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { updateUser } from "@/app/admin/actions";
+import { RequiredMark } from "@/components/auth-form";
 
 const inputClass =
   "rounded-xl border border-line bg-white px-4 py-2.5 text-ink outline-none transition-colors focus:border-ink disabled:bg-mist disabled:text-ink/50";
@@ -33,7 +34,10 @@ export default function UserEditForm({ id, isSelf, ...initial }: Props) {
     >
       <input type="hidden" name="id" value={id} />
       <label className={labelClass}>
-        姓名
+        <span>
+          姓名
+          <RequiredMark />
+        </span>
         <input
           name="name"
           required
@@ -44,15 +48,18 @@ export default function UserEditForm({ id, isSelf, ...initial }: Props) {
         />
       </label>
       <label className={labelClass}>
-        暱稱
+        <span>
+          暱稱
+          <span className="ml-1 text-xs font-normal text-ink/40">（選填）</span>
+        </span>
         <input
           name="nickname"
-          required
           maxLength={30}
           value={nickname}
           onChange={(e) => setNickname(e.target.value)}
           className={inputClass}
         />
+        <span className="text-xs font-normal text-ink/50">沒填寫的話會使用姓名</span>
       </label>
       <label className={labelClass}>
         身份

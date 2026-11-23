@@ -253,13 +253,6 @@ export default async function Home() {
               <br />
               也讓生活更好一點。
             </p>
-            <Link
-              href="#contact"
-              className="group mt-8 inline-flex w-fit items-center gap-2 rounded-full border border-ink/20 px-6 py-3 text-sm font-medium text-ink transition-colors hover:bg-ink hover:text-white"
-            >
-              了解更多
-              <ArrowRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-            </Link>
           </Reveal>
 
           <div className="hidden text-right text-xs leading-loose tracking-[0.25em] text-ink/40 md:block">
@@ -300,7 +293,7 @@ export default async function Home() {
           </Reveal>
 
           <Reveal delay={150} className="flex w-full flex-col items-start gap-3 sm:w-auto sm:items-end">
-            <div id="contact" />
+            <div id="subscribe" />
             <NewsletterForm />
             <p className="text-xs text-white/60">
               搶先收到新品上市通知，與我們一起發現更好的生活。

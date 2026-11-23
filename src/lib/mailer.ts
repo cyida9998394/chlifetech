@@ -14,11 +14,13 @@ function getTransporter() {
   return transporter;
 }
 
-export async function sendMail({ to, subject, text, html }: {
+export async function sendMail({ to, subject, text, html, attachments }: {
   to: string;
   subject: string;
   text: string;
   html: string;
+  // 內嵌圖片（例如 Logo）：HTML 裡用 <img src="cid:xxx"> 對應 attachments 的 cid
+  attachments?: { filename: string; content: Buffer; cid: string }[];
 }) {
   const mailer = getTransporter();
   if (!mailer) {
@@ -34,5 +36,6 @@ export async function sendMail({ to, subject, text, html }: {
     subject,
     text,
     html,
+    attachments,
   });
 }

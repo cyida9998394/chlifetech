@@ -16,7 +16,7 @@ export default async function AccountProfilePage() {
 
   return (
     <>
-      <PageTitle title="會員資料" desc="查看和修改你的基本資料。" />
+      <PageTitle title="會員資料" desc="查看和修改您的基本資料。" />
       <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
         <Card>
           <ProfileForm email={user.email} name={user.name ?? ""} nickname={user.nickname ?? ""} />

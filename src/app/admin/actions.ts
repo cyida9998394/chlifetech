@@ -35,12 +35,13 @@ export async function updateUser(_prev: ActionResult | null, formData: FormData)
   const admin = await requireAdmin();
   const id = getId(formData);
   const name = String(formData.get("name") ?? "").trim();
-  const nickname = String(formData.get("nickname") ?? "").trim();
+  // 暱稱選填，沒填就用姓名（和註冊、會員資料頁一樣）
+  const nickname = String(formData.get("nickname") ?? "").trim() || name.slice(0, MAX_NICKNAME_LENGTH);
   const role = formData.get("role") === "admin" ? "admin" : "user";
 
   if (!name || name.length > MAX_NAME_LENGTH) return { ok: false, message: "請輸入姓名。" };
-  if (!nickname || nickname.length > MAX_NICKNAME_LENGTH) {
-    return { ok: false, message: `請輸入暱稱（最多 ${MAX_NICKNAME_LENGTH} 個字）。` };
+  if (nickname.length > MAX_NICKNAME_LENGTH) {
+    return { ok: false, message: `暱稱最多 ${MAX_NICKNAME_LENGTH} 個字。` };
   }
   // 避免把自己降級後，再也沒有人能進後台
   if (id === admin.id && role !== "admin") {

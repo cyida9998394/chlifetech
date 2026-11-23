@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useState } from "react";
 import { updateProfile } from "@/app/account/actions";
 import { ActionMessage, buttonClass, inputClass, labelClass } from "@/components/account/ui";
+import { RequiredMark } from "@/components/auth-form";
 
 export default function ProfileForm({ email, ...initial }: { email: string; name: string; nickname: string }) {
   const [state, formAction, pending] = useActionState(updateProfile, null);
@@ -25,7 +26,10 @@ export default function ProfileForm({ email, ...initial }: { email: string; name
         <span className="text-xs font-normal text-ink/50">Email 是登入帳號，目前無法修改。</span>
       </label>
       <label className={labelClass}>
-        姓名
+        <span>
+          姓名
+          <RequiredMark />
+        </span>
         <input
           name="name"
           required
@@ -37,17 +41,19 @@ export default function ProfileForm({ email, ...initial }: { email: string; name
         />
       </label>
       <label className={labelClass}>
-        暱稱
+        <span>
+          暱稱
+          <span className="ml-1 text-xs font-normal text-ink/40">（選填）</span>
+        </span>
         <input
           name="nickname"
-          required
           maxLength={30}
           autoComplete="nickname"
           value={nickname}
           onChange={(e) => setNickname(e.target.value)}
           className={inputClass}
         />
-        <span className="text-xs font-normal text-ink/50">會顯示在網站上</span>
+        <span className="text-xs font-normal text-ink/50">會顯示在網站上，沒填寫的話會使用姓名</span>
       </label>
       <ActionMessage state={state} />
       <button type="submit" disabled={pending} className={buttonClass}>

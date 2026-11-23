@@ -171,7 +171,7 @@ export function ColorOptions({
 
       {custom && (
         <div className="mt-3 rounded-2xl border border-line bg-cream/50 p-4">
-          <p className="mb-3 text-xs text-ink/60">選一個你喜歡的顏色，或貼上色碼；購買時可以把色碼備註給我們。</p>
+          <p className="mb-3 text-xs text-ink/60">選一個您喜歡的顏色，或貼上色碼；購買時可以把色碼備註給我們。</p>
           <CustomColorPicker
             color={customColor}
             onChange={onCustomColor}

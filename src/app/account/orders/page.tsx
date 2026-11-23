@@ -18,10 +18,10 @@ export default async function AccountOrdersPage({ searchParams }: PageProps<"/ac
 
   return (
     <>
-      <PageTitle title="我的訂單" desc="你在承禾生活科技官網的訂單，付款方式為貨到付款。" />
+      <PageTitle title="我的訂單" desc="您在承禾生活科技官網的訂單，付款方式為貨到付款。" />
       {placed && (
         <div className="mb-5 rounded-2xl border border-green-200 bg-green-50 px-5 py-4 text-sm text-green-800" role="status">
-          <p className="font-bold">訂單已成立，謝謝你的購買！</p>
+          <p className="font-bold">訂單已成立，謝謝您的購買！</p>
           <p className="mt-1">訂單編號 {placed}。我們出貨後會在這裡更新狀態和物流單號。</p>
         </div>
       )}

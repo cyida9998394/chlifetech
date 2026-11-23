@@ -7,13 +7,13 @@ const navLinks = [
   { label: "首頁", href: "/", active: true },
   { label: "關於我們", href: "#about" },
   { label: "產品選物", href: "#products" },
-  { label: "聯絡我們", href: "#contact" },
+  { label: "訂閱我們", href: "#subscribe" },
 ];
 
 export default function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-white/95 backdrop-blur">
-      <div className="relative mx-auto flex h-20 max-w-7xl items-center justify-between px-6 lg:px-10">
+      <div className="relative mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-10">
         <Link href="/">
           <Logo />
         </Link>
@@ -35,7 +35,7 @@ export default function SiteHeader() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <AuthStatus />
           <MobileNav navLinks={navLinks} />
         </div>
