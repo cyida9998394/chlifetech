@@ -19,7 +19,16 @@ export type ProductViewData = {
   stock: number;
   imageUrl: string;
   gallery: string[];
-  variants: { name: string; color: string; stock: number; imageUrl: string; gallery: string[] }[];
+  variants: {
+    name: string;
+    color: string;
+    stock: number;
+    imageUrl: string;
+    gallery: string[];
+    size: string;
+    weight: string;
+    specs: string;
+  }[];
   // color = 用色票選、style = 用名稱和照片選（例如不同造型）
   variantType: "color" | "style";
   // 後台勾了「較長備貨」，名稱旁邊顯示標籤

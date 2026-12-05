@@ -8,6 +8,9 @@ import {
   MAX_VARIANT_NAME,
   MAX_VARIANTS,
   MAX_VARIANT_GALLERY,
+  MAX_VARIANT_SIZE,
+  MAX_VARIANT_SPECS,
+  MAX_VARIANT_WEIGHT,
   type ProductVariant,
   type VariantType,
   variantTypeLabel,
@@ -24,7 +27,14 @@ const DEFAULT_COLORS = ["#1c2331", "#f5f5f0", "#3a78ad", "#c0392b", "#7f8c8d", "
 type Row = ProductVariant & { key: string };
 
 let nextKey = 0;
-const toRow = (v: ProductVariant): Row => ({ ...v, gallery: v.gallery ?? [], key: `v${nextKey++}` });
+const toRow = (v: ProductVariant): Row => ({
+  ...v,
+  gallery: v.gallery ?? [],
+  size: v.size ?? "",
+  weight: v.weight ?? "",
+  specs: v.specs ?? "",
+  key: `v${nextKey++}`,
+});
 
 // 產品選項清單（顏色或款式）：每個選項有名稱、庫存、照片（選填），顏色另外有色票；
 // 整份清單用 JSON 放進隱藏欄位送出
@@ -61,7 +71,7 @@ export default function VariantEditor({
   function add() {
     setRows((prev) => [
       ...prev,
-      toRow({ name: "", color: DEFAULT_COLORS[prev.length % DEFAULT_COLORS.length], stock: 0, imageUrl: "", gallery: [] }),
+      toRow({ name: "", color: DEFAULT_COLORS[prev.length % DEFAULT_COLORS.length], stock: 0, imageUrl: "", gallery: [], size: "", weight: "", specs: "" }),
     ]);
   }
 
@@ -93,7 +103,16 @@ export default function VariantEditor({
   }
 
   const payload = JSON.stringify(
-    rows.map(({ name, color, stock, imageUrl, gallery }) => ({ name, color, stock, imageUrl, gallery })),
+    rows.map(({ name, color, stock, imageUrl, gallery, size, weight, specs }) => ({
+      name,
+      color,
+      stock,
+      imageUrl,
+      gallery,
+      size,
+      weight,
+      specs,
+    })),
   );
 
   return (
@@ -208,6 +227,42 @@ export default function VariantEditor({
             >
               移除這個{label}的{isStyle ? "封面照" : "照片"}
             </button>
+          )}
+          {isStyle && (
+            <div className="grid basis-full gap-2 border-t border-line/70 pt-2.5 sm:grid-cols-2">
+              <label className="flex flex-col gap-1 text-xs text-ink/60">
+                尺寸（選填）
+                <input
+                  value={r.size}
+                  onChange={(e) => patch(r.key, { size: e.target.value })}
+                  maxLength={MAX_VARIANT_SIZE}
+                  placeholder="例如 4.5 × 3.2 × 1.2 cm"
+                  className={inputClass}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-ink/60">
+                淨重（選填）
+                <input
+                  value={r.weight}
+                  onChange={(e) => patch(r.key, { weight: e.target.value })}
+                  maxLength={MAX_VARIANT_WEIGHT}
+                  placeholder="例如 18 g"
+                  className={inputClass}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-ink/60 sm:col-span-2">
+                其他規格（選填）
+                <textarea
+                  value={r.specs}
+                  onChange={(e) => patch(r.key, { specs: e.target.value })}
+                  maxLength={MAX_VARIANT_SPECS}
+                  rows={2}
+                  placeholder={"例如\n電池容量：200 mAh\n材質：ABS"}
+                  className={`${inputClass} resize-y`}
+                />
+                <span className="text-[11px] text-ink/40">一行一項，產品頁會照著換行顯示</span>
+              </label>
+            </div>
           )}
           {isStyle && (
             <div className="basis-full border-t border-line/70 pt-2.5">

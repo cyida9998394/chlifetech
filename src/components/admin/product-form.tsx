@@ -149,7 +149,7 @@ export default function ProductForm({ initial }: { initial?: ProductFormValues }
           // 有分顏色時沒有「庫存」欄位，各顏色的庫存在 variants 裡
           stock: Number(text("stock")) || 0,
           imageUrl: isValidImageUrl(text("imageUrl")) ? text("imageUrl") : "",
-          variants: previewVariants.filter((v) => v.name).map((v) => ({ ...v, gallery: v.gallery ?? [] })),
+          variants: previewVariants.filter((v) => v.name).map((v) => ({ ...v, gallery: v.gallery ?? [], size: v.size ?? "", weight: v.weight ?? "", specs: v.specs ?? "" })),
           variantType,
           longLeadTime: fd.get("longLeadTime") === "on",
           customizer: customizerOn && base && mask ? { baseUrl: base, maskUrl: mask } : null,

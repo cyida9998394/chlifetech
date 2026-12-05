@@ -62,7 +62,22 @@ export function isValidImageUrl(url: string) {
 export const MAX_VARIANTS = 20;
 export const MAX_VARIANT_NAME = 20;
 
-export type ProductVariant = { id?: string; name: string; color: string; stock: number; imageUrl: string; gallery: string[] };
+export type ProductVariant = {
+  id?: string;
+  name: string;
+  color: string;
+  stock: number;
+  imageUrl: string;
+  gallery: string[];
+  // 規格（選填）：尺寸、淨重、自由填寫的其他規格
+  size: string;
+  weight: string;
+  specs: string;
+};
+
+export const MAX_VARIANT_SIZE = 40;
+export const MAX_VARIANT_WEIGHT = 40;
+export const MAX_VARIANT_SPECS = 300;
 
 // 每個顏色／款式除了封面照之外，最多再放幾張照片（封面＋這些＝一款最多 12 張）
 export const MAX_VARIANT_GALLERY = 11;

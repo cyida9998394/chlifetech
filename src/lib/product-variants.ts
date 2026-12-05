@@ -3,12 +3,24 @@ import {
   MAX_STOCK,
   MAX_VARIANTS,
   MAX_VARIANT_GALLERY,
+  MAX_VARIANT_SIZE,
+  MAX_VARIANT_SPECS,
+  MAX_VARIANT_WEIGHT,
   MAX_VARIANT_NAME,
   isHexColor,
   isValidImageUrl,
 } from "@/lib/product-options";
 
-type VariantInput = { name: string; color: string; stock: number; imageUrl: string; gallery: string[] };
+type VariantInput = {
+  name: string;
+  color: string;
+  stock: number;
+  imageUrl: string;
+  gallery: string[];
+  size: string;
+  weight: string;
+  specs: string;
+};
 
 // 表單把顏色清單用 JSON 放在一個隱藏欄位裡，這裡逐一檢查
 export function readVariants(formData: FormData): { variants: VariantInput[]; error: string | null } {
@@ -27,6 +39,9 @@ export function readVariants(formData: FormData): { variants: VariantInput[]; er
     const color = String(item?.color ?? "");
     const stock = Number(item?.stock);
     const imageUrl = String(item?.imageUrl ?? "").trim();
+    const size = String(item?.size ?? "").trim();
+    const weight = String(item?.weight ?? "").trim();
+    const specs = String(item?.specs ?? "").replace(/\r\n/g, "\n").trim();
     const gallery = Array.isArray(item?.gallery)
       ? item.gallery.map((u: unknown) => String(u ?? "").trim()).filter(Boolean)
       : [];
@@ -46,7 +61,10 @@ export function readVariants(formData: FormData): { variants: VariantInput[]; er
     if (gallery.some((url: string) => url.length > MAX_IMAGE_URL || !isValidImageUrl(url))) {
       return { variants: [], error: `「${name}」的照片網址要以 / 或 https:// 開頭。` };
     }
-    variants.push({ name, color: color.toLowerCase(), stock, imageUrl, gallery });
+    if (size.length > MAX_VARIANT_SIZE) return { variants: [], error: `「${name}」的尺寸最多 ${MAX_VARIANT_SIZE} 個字。` };
+    if (weight.length > MAX_VARIANT_WEIGHT) return { variants: [], error: `「${name}」的淨重最多 ${MAX_VARIANT_WEIGHT} 個字。` };
+    if (specs.length > MAX_VARIANT_SPECS) return { variants: [], error: `「${name}」的其他規格最多 ${MAX_VARIANT_SPECS} 個字。` };
+    variants.push({ name, color: color.toLowerCase(), stock, imageUrl, gallery, size, weight, specs });
   }
   if (new Set(variants.map((v) => v.name)).size !== variants.length) {
     return { variants: [], error: "顏色或款式的名稱不能重複。" };

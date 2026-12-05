@@ -4,7 +4,16 @@ import Image from "next/image";
 import ColorPreview from "@/components/color-preview";
 import CustomColorPicker from "@/components/custom-color-picker";
 
-type Variant = { name: string; color: string; stock: number; imageUrl: string; gallery?: string[] };
+type Variant = {
+  name: string;
+  color: string;
+  stock: number;
+  imageUrl: string;
+  gallery?: string[];
+  size?: string;
+  weight?: string;
+  specs?: string;
+};
 type Customizer = { baseUrl: string; maskUrl: string };
 
 // 數字是第幾個顏色，"custom" 是自訂顏色
@@ -97,6 +106,52 @@ export function ProductImages({
   );
 }
 
+// 「其他規格」一行一項；「名稱：內容」會拆成左右兩欄，其他整行顯示
+function specLines(specs: string) {
+  return specs
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const m = line.match(/^(.{1,12}?)\s*[：:]\s*(.+)$/);
+      return m ? { label: m[1], value: m[2] } : { label: "", value: line };
+    });
+}
+
+// 選到的款式的規格卡：「規格說明」小標＋虛線分隔
+function SpecSheet({ variant }: { variant: Variant }) {
+  const rows = [
+    ...(variant.size ? [{ label: "尺寸", value: variant.size }] : []),
+    ...(variant.weight ? [{ label: "淨重", value: variant.weight }] : []),
+    ...specLines(variant.specs ?? ""),
+  ];
+  if (rows.length === 0) return null;
+
+  return (
+    <section aria-label={`${variant.name} 的規格`} className="mt-4 overflow-hidden rounded-2xl border border-line bg-white">
+      <div className="flex items-center gap-2.5 border-b border-line bg-cream/70 px-5 py-2.5">
+        <span aria-hidden className="h-3 w-1 rounded-full bg-brand" />
+        <p className="text-xs font-medium tracking-[0.2em] text-ink/60">規格說明</p>
+      </div>
+      <dl className="divide-y divide-dashed divide-line px-5">
+        {rows.map((r, i) =>
+          r.label ? (
+            <div key={i} className="flex items-baseline justify-between gap-6 py-3">
+              <dt className="shrink-0 text-xs tracking-wider text-ink/55">{r.label}</dt>
+              <dd className="text-right font-kurewa text-[15px] tabular-nums tracking-wide text-ink">{r.value}</dd>
+            </div>
+          ) : (
+            <div key={i} className="py-3">
+              <dt className="sr-only">規格</dt>
+              <dd className="text-sm leading-relaxed text-ink/80">{r.value}</dd>
+            </div>
+          ),
+        )}
+      </dl>
+    </section>
+  );
+}
+
 // 產品頁右邊的款式選擇：每個款式一個按鈕，有照片就放小圖
 function StyleOptions({
   variants,
@@ -138,6 +193,7 @@ function StyleOptions({
       <p className="mt-2 text-sm text-ink/60">
         款式：<span className="font-medium text-ink">{current?.name}</span>
       </p>
+      {current && <SpecSheet variant={current} />}
     </div>
   );
 }

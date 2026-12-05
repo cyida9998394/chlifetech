@@ -17,6 +17,10 @@ const variantSchema = new Schema({
   imageUrl: { type: String, trim: true, default: "" },
   // 這個顏色／款式的更多照片（封面之外）；選到這款時產品頁照片牆改顯示這些
   gallery: { type: [String], default: [] },
+  // 規格（選填），產品頁選到這款時顯示
+  size: { type: String, trim: true, default: "" },
+  weight: { type: String, trim: true, default: "" },
+  specs: { type: String, trim: true, default: "" },
 });
 
 // 產品上架管理：後台新增、編輯，狀態是「上架中」的才會出現在首頁
