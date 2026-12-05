@@ -114,3 +114,10 @@ body {
   pointer-events: none;
   color: color-mix(in srgb, #1c2331 35%, transparent);
 }
+
+/* 照片保護：不能拖曳照片、手機長按不會跳出「儲存影像」（右鍵由 ImageGuard 處理） */
+img {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}

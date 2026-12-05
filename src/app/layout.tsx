@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import SiteHeader from "@/components/site-header";
 import SiteFooter from "@/components/site-footer";
+import ImageGuard from "@/components/image-guard";
 import "./globals.css";
 
 const notoSansTC = Noto_Sans_TC({
@@ -33,6 +34,8 @@ const kurewaGothic = localFont({
 });
 
 export const metadata: Metadata = {
+  // 分享預覽圖等網址用的網域
+  metadataBase: new URL("https://www.chlifetech.com.tw"),
   title: "CH LIFE TECH 承禾生活科技",
   description: "科技，讓生活更美好。用科技，走進每一個日常。",
 };
@@ -47,6 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteHeader />
         <main className="flex-1">{children}</main>
         <SiteFooter />
+        <ImageGuard />
       </body>
       {/* GA4：在 .env.local 與 Vercel 環境變數設定 NEXT_PUBLIC_GA_ID（G-XXXXXXX）後才會載入 */}
       {process.env.NEXT_PUBLIC_GA_ID && (

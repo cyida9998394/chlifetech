@@ -7,7 +7,8 @@ export default function ShareButton({ title }: { title: string }) {
   const [copied, setCopied] = useState(false);
 
   async function share() {
-    const url = window.location.href;
+    // 分享乾淨的產品頁網址（不帶 ?、#），任何人點開都能看，不需要登入
+    const url = window.location.origin + window.location.pathname;
     try {
       if (navigator.share) {
         await navigator.share({ title, url });

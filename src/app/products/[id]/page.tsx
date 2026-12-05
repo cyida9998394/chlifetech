@@ -10,9 +10,23 @@ export async function generateMetadata({ params }: PageProps<"/products/[id]">):
   const { id } = await params;
   const product = await getPublicProduct(id);
   if (!product) return { title: "找不到產品｜CH LIFE TECH 承禾生活科技" };
+  const title = `${product.name}｜CH LIFE TECH 承禾生活科技`;
+  const description = product.summary || undefined;
+  // 分享到 LINE、Facebook 時的預覽：標題、介紹和產品主圖
+  const image = product.imageUrl || product.variants?.find((v) => v.imageUrl)?.imageUrl;
   return {
-    title: `${product.name}｜CH LIFE TECH 承禾生活科技`,
-    description: product.summary || undefined,
+    title,
+    description,
+    alternates: { canonical: `/products/${id}` },
+    openGraph: {
+      type: "website",
+      siteName: "CH LIFE TECH 承禾生活科技",
+      title,
+      description,
+      url: `/products/${id}`,
+      images: image ? [{ url: image, alt: product.name }] : undefined,
+    },
+    twitter: { card: image ? "summary_large_image" : "summary", title, description },
   };
 }
 
