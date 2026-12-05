@@ -64,7 +64,7 @@ export default function CartList({ initial, delivery: initialDelivery }: { initi
     return (
       <div className="flex flex-col items-center rounded-2xl border border-dashed border-line bg-white px-6 py-16 text-center">
         <p className="text-base font-bold text-ink">購物車是空的</p>
-        <p className="mt-2 text-sm text-ink/50">到產品頁選好顏色和數量，按「加入購物車」就會出現在這裡。</p>
+        <p className="mt-2 text-sm text-ink/50">到產品頁選好顏色或款式和數量，按「加入購物車」就會出現在這裡。</p>
         <Link
           href="/#products"
           className="mt-6 rounded-full border border-ink px-5 py-2 text-sm font-medium text-ink transition-colors hover:bg-ink hover:text-white"
@@ -94,7 +94,7 @@ export default function CartList({ initial, delivery: initialDelivery }: { initi
                     {l.customColor && (
                       <span className="h-3 w-3 rounded-full border border-ink/20" style={{ backgroundColor: l.customColor }} />
                     )}
-                    顏色：{l.customColor ? `自訂 ${l.customColor.toUpperCase()}` : l.variantName}
+                    規格：{l.customColor ? `自訂 ${l.customColor.toUpperCase()}` : l.variantName}
                   </p>
                 )}
                 <p className="mt-1 text-sm tabular-nums text-ink/70">NT$ {l.price.toLocaleString()}</p>

@@ -18,6 +18,8 @@ export type HomeProduct = {
   // 資料庫的產品才有產品頁
   href?: string;
   colors?: { name: string; color: string }[];
+  // 款式類的產品首頁顯示「N 款」而不是色票
+  variantType?: "color" | "style";
 };
 
 const DEFAULT_GRADIENT = "from-slate-100 via-white to-slate-200";
@@ -44,6 +46,7 @@ export async function getHomeProducts(): Promise<HomeProduct[]> {
       shopeeUrl: channelsOf(p).includes("shopee") && p.shopeeUrl ? p.shopeeUrl : undefined,
       href: `/products/${p._id.toString()}`,
       colors: (p.variants ?? []).map((v) => ({ name: v.name, color: v.color })),
+      variantType: p.variantType === "style" ? "style" : "color",
     }));
   } catch (err) {
     // 資料庫連不上時首頁照常顯示

@@ -62,7 +62,27 @@ export function isValidImageUrl(url: string) {
 export const MAX_VARIANTS = 20;
 export const MAX_VARIANT_NAME = 20;
 
-export type ProductVariant = { id?: string; name: string; color: string; stock: number; imageUrl: string };
+export type ProductVariant = { id?: string; name: string; color: string; stock: number; imageUrl: string; gallery: string[] };
+
+// 每個顏色／款式除了封面照之外，最多再放幾張照片（封面＋這些＝一款最多 12 張）
+export const MAX_VARIANT_GALLERY = 11;
+
+// 選項類型：顏色（用色票選）或款式（用名稱和照片選，例如不同造型）
+export const VARIANT_TYPES = [
+  { value: "color", label: "顏色", hint: "用色票選，例如 霧面黑、奶油白" },
+  { value: "style", label: "款式", hint: "用名稱和照片選，例如不同造型" },
+] as const;
+
+export type VariantType = (typeof VARIANT_TYPES)[number]["value"];
+
+// 舊產品沒有這個欄位，當作顏色
+export function variantTypeOf(p: { variantType?: string | null }): VariantType {
+  return p.variantType === "style" ? "style" : "color";
+}
+
+export function variantTypeLabel(type: VariantType) {
+  return type === "style" ? "款式" : "顏色";
+}
 
 export function isHexColor(value: string) {
   return /^#[0-9a-fA-F]{6}$/.test(value);

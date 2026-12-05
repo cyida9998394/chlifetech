@@ -128,7 +128,7 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
                   </span>
                   <span className="flex flex-col gap-1">
                     <span className="font-medium text-ink">{p.name}</span>
-                    <ColorDots variants={p.variants ?? []} />
+                    <ColorDots variants={p.variants ?? []} variantType={p.variantType === "style" ? "style" : "color"} />
                   </span>
                 </Link>
               </Td>

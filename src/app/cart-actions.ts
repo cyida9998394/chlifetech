@@ -48,7 +48,7 @@ export async function addToCart(input: {
   const variantName = String(input.variantName ?? "");
   // 有分顏色時，一般顏色要選清單裡的；自訂顏色不對應任何一個顏色
   if (!customColor && variants.length > 0 && !variants.some((v) => v.name === variantName)) {
-    return { ok: false, message: "請選擇顏色。" };
+    return { ok: false, message: "請選擇顏色或款式。" };
   }
   if (customColor && !product.customizer?.enabled) return { ok: false, message: "這個產品沒有開放自訂顏色。" };
 

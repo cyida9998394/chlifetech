@@ -15,6 +15,8 @@ const variantSchema = new Schema({
   color: { type: String, required: true, match: /^#[0-9a-fA-F]{6}$/ },
   stock: { type: Number, required: true, min: 0, default: 0 },
   imageUrl: { type: String, trim: true, default: "" },
+  // 這個顏色／款式的更多照片（封面之外）；選到這款時產品頁照片牆改顯示這些
+  gallery: { type: [String], default: [] },
 });
 
 // 產品上架管理：後台新增、編輯，狀態是「上架中」的才會出現在首頁
@@ -34,6 +36,10 @@ const productSchema = new Schema(
     // 有分顏色時是各顏色庫存的總和（存檔時自動計算）
     stock: { type: Number, required: true, min: 0, default: 0 },
     variants: { type: [variantSchema], default: [] },
+    // 選項是「顏色」（色票）還是「款式」（名稱＋照片，例如不同造型）
+    variantType: { type: String, enum: ["color", "style"], default: "color" },
+    // 後台勾選「較長備貨」：產品頁名稱旁邊會顯示提醒標籤（不影響下單）
+    longLeadTime: { type: Boolean, default: false },
     // 客製化顏色預覽：前台讓使用者自己選顏色，畫面即時換色
     customizer: {
       enabled: { type: Boolean, default: false },

@@ -7,14 +7,19 @@ import { MAX_GALLERY_IMAGES } from "@/lib/product-options";
 import { uploadProductImage } from "@/lib/upload-image";
 
 // 「更多產品照片」：產品頁左邊照片牆主圖後面的照片，可以一次選多張、調整順序
+// 也用在每個款式自己的照片（不給 name，改用 onChange 把網址交回去）
 export default function GalleryEditor({
   name,
   initial,
   onChange,
+  max = MAX_GALLERY_IMAGES,
+  hint,
 }: {
-  name: string;
+  name?: string;
   initial: string[];
   onChange?: (urls: string[]) => void;
+  max?: number;
+  hint?: string;
 }) {
   const [urls, setUrls] = useState(initial);
   const [uploading, setUploading] = useState(0);
@@ -36,10 +41,10 @@ export default function GalleryEditor({
 
   async function add(files: FileList) {
     setError("");
-    const room = MAX_GALLERY_IMAGES - urls.length;
+    const room = max - urls.length;
     const picked = Array.from(files).slice(0, room);
     const errors: string[] = [];
-    if (files.length > room) errors.push(`最多 ${MAX_GALLERY_IMAGES} 張，多的沒有上傳。`);
+    if (files.length > room) errors.push(`最多 ${max} 張，多的沒有上傳。`);
     let next = urls;
     for (const file of picked) {
       setUploading((n) => n + 1);
@@ -58,9 +63,7 @@ export default function GalleryEditor({
 
   return (
     <div className="flex flex-col gap-3">
-      {urls.map((url) => (
-        <input key={url} type="hidden" name={name} value={url} />
-      ))}
+      {name && urls.map((url) => <input key={url} type="hidden" name={name} value={url} />)}
       <input
         ref={fileRef}
         type="file"
@@ -93,7 +96,7 @@ export default function GalleryEditor({
             </div>
           </div>
         ))}
-        {urls.length < MAX_GALLERY_IMAGES && (
+        {urls.length < max && (
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
@@ -106,7 +109,7 @@ export default function GalleryEditor({
         )}
       </div>
       <p className="text-xs text-ink/50">
-        產品頁左邊會排成照片牆，主圖（或選到的顏色）在第一張，這些照片接在後面；最多 {MAX_GALLERY_IMAGES} 張，可以一次選多張。
+        {hint ?? `產品頁左邊會排成照片牆，主圖（或選到的顏色）在第一張，這些照片接在後面；最多 ${max} 張，可以一次選多張。`}
       </p>
       {error && <p className="text-xs text-red-600">{error}</p>}
     </div>

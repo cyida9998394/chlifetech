@@ -4,7 +4,7 @@ import Image from "next/image";
 import ColorPreview from "@/components/color-preview";
 import CustomColorPicker from "@/components/custom-color-picker";
 
-type Variant = { name: string; color: string; stock: number; imageUrl: string };
+type Variant = { name: string; color: string; stock: number; imageUrl: string; gallery?: string[] };
 type Customizer = { baseUrl: string; maskUrl: string };
 
 // 數字是第幾個顏色，"custom" 是自訂顏色
@@ -97,9 +97,55 @@ export function ProductImages({
   );
 }
 
-// 產品頁右邊的顏色選擇：色票、自訂顏色
+// 產品頁右邊的款式選擇：每個款式一個按鈕，有照片就放小圖
+function StyleOptions({
+  variants,
+  selected,
+  onSelect,
+}: {
+  variants: Variant[];
+  selected: ColorSelection;
+  onSelect: (selection: ColorSelection) => void;
+}) {
+  const current = typeof selected === "number" ? variants[selected] : undefined;
+  return (
+    <div>
+      <div role="radiogroup" aria-label="選擇款式" className="flex flex-wrap gap-2">
+        {variants.map((v, i) => {
+          const soldOut = v.stock === 0;
+          return (
+            <button
+              key={v.name}
+              type="button"
+              role="radio"
+              aria-checked={i === selected}
+              aria-label={soldOut ? `${v.name}（缺貨）` : v.name}
+              onClick={() => onSelect(i)}
+              className={`flex items-center gap-2 rounded-xl border-2 py-1 pr-3 pl-1 text-sm transition-colors ${
+                v.imageUrl ? "" : "pl-3"
+              } ${i === selected ? "border-brand-navy text-ink" : "border-line text-ink hover:border-ink/25"}`}
+            >
+              {v.imageUrl && (
+                <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-mist">
+                  <Image src={v.imageUrl} alt="" fill unoptimized sizes="36px" className="object-cover" />
+                </span>
+              )}
+              <span>{v.name}</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-sm text-ink/60">
+        款式：<span className="font-medium text-ink">{current?.name}</span>
+      </p>
+    </div>
+  );
+}
+
+// 產品頁右邊的顏色選擇：色票、自訂顏色；款式類的產品改用 StyleOptions
 export function ColorOptions({
   variants,
+  variantType = "color",
   customizer,
   selected,
   onSelect,
@@ -107,12 +153,16 @@ export function ColorOptions({
   onCustomColor,
 }: {
   variants: Variant[];
+  variantType?: "color" | "style";
   customizer: Customizer | null;
   selected: ColorSelection;
   onSelect: (selection: ColorSelection) => void;
   customColor: string;
   onCustomColor: (color: string) => void;
 }) {
+  if (variantType === "style" && variants.length > 0) {
+    return <StyleOptions variants={variants} selected={selected} onSelect={onSelect} />;
+  }
   if (variants.length === 0 && !customizer) return null;
   const custom = selected === "custom" && customizer;
   const current = typeof selected === "number" ? variants[selected] : undefined;

@@ -204,7 +204,7 @@ export default async function Home() {
                   </div>
                   {p.colors && p.colors.length > 0 && (
                     <div className="mt-3">
-                      <ColorDots variants={p.colors} size="md" />
+                      <ColorDots variants={p.colors} variantType={p.variantType} size="md" />
                     </div>
                   )}
                   {/* 官網只做產品介紹，要購買就連到蝦皮 */}

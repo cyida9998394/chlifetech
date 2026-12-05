@@ -19,7 +19,11 @@ export type ProductViewData = {
   stock: number;
   imageUrl: string;
   gallery: string[];
-  variants: { name: string; color: string; stock: number; imageUrl: string }[];
+  variants: { name: string; color: string; stock: number; imageUrl: string; gallery: string[] }[];
+  // color = 用色票選、style = 用名稱和照片選（例如不同造型）
+  variantType: "color" | "style";
+  // 後台勾了「較長備貨」，名稱旁邊顯示標籤
+  longLeadTime: boolean;
   customizer: { baseUrl: string; maskUrl: string } | null;
   shopeeUrl: string | null;
   // website = 加入購物車、shopee = 直接到蝦皮買
@@ -42,6 +46,8 @@ export default function ProductView({ product, preview }: { product: ProductView
   const totalStock = variants.length > 0 ? variants.reduce((sum, v) => sum + v.stock, 0) : product.stock;
   const stock = custom ? totalStock : variant ? variant.stock : product.stock;
   const heroUrl = variant?.imageUrl || product.imageUrl;
+  // 選到的顏色／款式有自己的照片就只顯示那一款的，否則用產品共用的照片
+  const gallery = variant && variant.gallery.length > 0 ? variant.gallery : product.gallery;
 
   return (
     <>
@@ -50,7 +56,7 @@ export default function ProductView({ product, preview }: { product: ProductView
           name={product.name}
           heroUrl={heroUrl}
           heroAlt={variant ? `${product.name}（${variant.name}）` : product.name}
-          gallery={product.gallery}
+          gallery={gallery}
           customizer={custom}
           customColor={customColor}
         />
@@ -61,7 +67,14 @@ export default function ProductView({ product, preview }: { product: ProductView
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-medium tracking-[0.3em] text-ink/40">PRODUCT</p>
-                <h1 className="mt-2 text-2xl font-black text-ink sm:text-3xl">{product.name || "（未命名產品）"}</h1>
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <h1 className="text-2xl font-black text-ink sm:text-3xl">{product.name || "（未命名產品）"}</h1>
+                  {product.longLeadTime && (
+                    <span className="shrink-0 rounded-md border border-brand-navy px-2 py-0.5 text-xs font-medium text-brand-navy">
+                      較長備貨
+                    </span>
+                  )}
+                </div>
               </div>
               <ShareButton title={product.name} />
             </div>
@@ -73,6 +86,7 @@ export default function ProductView({ product, preview }: { product: ProductView
 
           <ColorOptions
             variants={variants}
+            variantType={product.variantType}
             customizer={customizer}
             selected={selected}
             onSelect={setSelected}

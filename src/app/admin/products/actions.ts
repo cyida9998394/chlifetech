@@ -26,6 +26,7 @@ import {
   parseTags,
   type ProductStatus,
   type PurchaseMode,
+  variantTypeOf,
 } from "@/lib/product-options";
 
 export type ProductActionResult = { ok: boolean; message: string; id?: string };
@@ -41,14 +42,14 @@ function imageIdsOf(p: {
   imageUrl?: string | null;
   description?: string | null;
   gallery?: string[] | null;
-  variants?: { imageUrl?: string | null }[] | null;
+  variants?: { imageUrl?: string | null; gallery?: string[] | null }[] | null;
   customizer?: { baseImageUrl?: string | null; maskImageUrl?: string | null } | null;
 }) {
   const ids = uploadedImageIdsIn(p.description);
   const urls = [
     p.imageUrl,
     ...(p.gallery ?? []),
-    ...(p.variants ?? []).map((v) => v.imageUrl),
+    ...(p.variants ?? []).flatMap((v) => [v.imageUrl, ...(v.gallery ?? [])]),
     p.customizer?.baseImageUrl,
     p.customizer?.maskImageUrl,
   ];
@@ -70,6 +71,7 @@ async function removeUnusedImages(ids: Iterable<string>) {
         { gallery: url },
         { description: { $regex: url } },
         { "variants.imageUrl": url },
+        { "variants.gallery": url },
         { "customizer.baseImageUrl": url },
         { "customizer.maskImageUrl": url },
       ],
@@ -107,6 +109,8 @@ export async function saveProduct(
   const originalPrice = readInt(formData, "originalPrice") ?? 0;
   const gallery = formData.getAll("gallery").map((v) => String(v).trim()).filter(Boolean);
   const { variants, error: variantError } = readVariants(formData);
+  const variantType = variantTypeOf({ variantType: String(formData.get("variantType") ?? "") });
+  const longLeadTime = formData.get("longLeadTime") === "on";
   // 有分顏色時，總庫存自動用各顏色加總
   const stock = variants.length > 0 ? variants.reduce((sum, v) => sum + v.stock, 0) : readInt(formData, "stock");
   const sortOrder = readInt(formData, "sortOrder") ?? 0;
@@ -173,6 +177,8 @@ export async function saveProduct(
     originalPrice,
     stock,
     variants,
+    variantType,
+    longLeadTime,
     gallery,
     customizer,
     imageUrl,

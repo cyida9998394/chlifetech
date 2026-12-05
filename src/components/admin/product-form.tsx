@@ -16,8 +16,12 @@ import {
   PRODUCT_CHANNELS,
   PRODUCT_STATUSES,
   PURCHASE_MODES,
+  VARIANT_TYPES,
   type ProductCustomizer,
   type ProductVariant,
+  type VariantType,
+  variantTypeLabel,
+  variantTypeOf,
   isValidImageUrl,
   parseTags,
 } from "@/lib/product-options";
@@ -44,6 +48,8 @@ export type ProductFormValues = {
   originalPrice: number;
   stock: number;
   variants: ProductVariant[];
+  variantType?: VariantType;
+  longLeadTime?: boolean;
   gallery: string[];
   customizer?: ProductCustomizer;
   imageUrl: string;
@@ -64,6 +70,8 @@ export default function ProductForm({ initial }: { initial?: ProductFormValues }
   const [purchaseMode, setPurchaseMode] = useState(initial?.purchaseMode === "shopee" ? "shopee" : "website");
   const [variants, setVariants] = useState<ProductVariant[]>(initial?.variants ?? []);
   const variantStock = variants.reduce((sum, v) => sum + v.stock, 0);
+  const [variantType, setVariantType] = useState<VariantType>(variantTypeOf({ variantType: initial?.variantType }));
+  const variantLabel = variantTypeLabel(variantType);
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
@@ -141,7 +149,9 @@ export default function ProductForm({ initial }: { initial?: ProductFormValues }
           // 有分顏色時沒有「庫存」欄位，各顏色的庫存在 variants 裡
           stock: Number(text("stock")) || 0,
           imageUrl: isValidImageUrl(text("imageUrl")) ? text("imageUrl") : "",
-          variants: previewVariants.filter((v) => v.name),
+          variants: previewVariants.filter((v) => v.name).map((v) => ({ ...v, gallery: v.gallery ?? [] })),
+          variantType,
+          longLeadTime: fd.get("longLeadTime") === "on",
           customizer: customizerOn && base && mask ? { baseUrl: base, maskUrl: mask } : null,
           shopeeUrl: shopee.startsWith("https://") ? shopee : null,
           purchaseMode: mode,
@@ -235,11 +245,11 @@ export default function ProductForm({ initial }: { initial?: ProductFormValues }
             />
           </label>
           {variants.length > 0 ? (
-            // 有分顏色時，庫存由各顏色加總，這裡只顯示
+            // 有分顏色／款式時，庫存由各選項加總，這裡只顯示
             <div className={labelClass}>
               <span>庫存</span>
               <p className={`${inputClass} bg-mist tabular-nums text-ink/70`}>{variantStock.toLocaleString()}</p>
-              <span className={hintClass}>各顏色庫存的總和</span>
+              <span className={hintClass}>各{variantLabel}庫存的總和</span>
             </div>
           ) : (
             <label className={labelClass}>
@@ -258,8 +268,26 @@ export default function ProductForm({ initial }: { initial?: ProductFormValues }
           )}
         </div>
         <div className={labelClass}>
-          <span>顏色</span>
-          <VariantEditor name="variants" initial={initial?.variants ?? []} onChange={setVariants} />
+          <span>顏色／款式</span>
+          <input type="hidden" name="variantType" value={variantType} />
+          <div role="radiogroup" aria-label="選項類型" className="flex flex-wrap gap-2">
+            {VARIANT_TYPES.map((t) => (
+              <button
+                key={t.value}
+                type="button"
+                role="radio"
+                aria-checked={variantType === t.value}
+                onClick={() => setVariantType(t.value)}
+                className={`rounded-xl border px-3 py-2 text-left text-sm transition-colors ${
+                  variantType === t.value ? "border-brand-navy bg-brand-navy/5 text-ink" : "border-line text-ink/60 hover:border-ink/30"
+                }`}
+              >
+                <span className="font-medium">分{t.label}</span>
+                <span className="block text-xs font-normal text-ink/50">{t.hint}</span>
+              </button>
+            ))}
+          </div>
+          <VariantEditor name="variants" initial={initial?.variants ?? []} type={variantType} onChange={setVariants} />
         </div>
         <div className={`${labelClass} border-t border-line pt-5`}>
           <span>客製化顏色預覽</span>
@@ -285,6 +313,18 @@ export default function ProductForm({ initial }: { initial?: ProductFormValues }
               </label>
             ))}
           </fieldset>
+          <label className="flex items-start gap-2 text-sm text-ink">
+            <input
+              type="checkbox"
+              name="longLeadTime"
+              defaultChecked={initial?.longLeadTime ?? false}
+              className="mt-0.5 accent-brand-navy"
+            />
+            <span>
+              較長備貨
+              <span className={`${hintClass} block`}>產品頁名稱旁邊會顯示「較長備貨」標籤，不影響下單</span>
+            </span>
+          </label>
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm font-medium text-ink/80">販售通路</legend>
             {PRODUCT_CHANNELS.map((c) => (
