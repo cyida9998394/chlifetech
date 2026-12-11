@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { requireUserPage } from "@/lib/auth";
 import { getCartLines } from "@/lib/cart";
 import { connectDB } from "@/lib/db";
@@ -8,6 +9,7 @@ import { PageTitle } from "@/components/admin/ui";
 
 export default async function AccountCartPage() {
   const me = await requireUserPage();
+  if (me.role === "admin") redirect("/account");
   const lines = await getCartLines(me.id);
   await connectDB();
   const saved = (await UserModel.findById(me.id, { deliveryMethod: 1 }).lean())?.deliveryMethod;

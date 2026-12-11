@@ -35,16 +35,18 @@ export default async function AccountProfilePage() {
         </dl>
       </div>
 
-      {/* 管理者也可以下單，所以大家都顯示收件資料 */}
-      <div className="mt-8">
-        <h3 className="text-base font-bold text-ink">收件資料</h3>
-        <p className="mt-1 mb-4 text-sm text-ink/50">存好之後，結帳時會自動帶入；結帳時也可以再修改。</p>
-        <div className="max-w-3xl">
-          <Card>
-            <ShippingInfoForm initial={{ ...EMPTY_SHIPPING_INFO, ...(user.shippingInfo ?? {}) }} />
-          </Card>
+      {/* 管理者不會下單，不顯示收件資料 */}
+      {me.role !== "admin" && (
+        <div className="mt-8">
+          <h3 className="text-base font-bold text-ink">收件資料</h3>
+          <p className="mt-1 mb-4 text-sm text-ink/50">存好之後，結帳時會自動帶入；結帳時也可以再修改。</p>
+          <div className="max-w-3xl">
+            <Card>
+              <ShippingInfoForm initial={{ ...EMPTY_SHIPPING_INFO, ...(user.shippingInfo ?? {}) }} />
+            </Card>
+          </div>
         </div>
-      </div>
+      )}
     </>
   );
 }
