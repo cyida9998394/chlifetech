@@ -12,7 +12,6 @@ import { PageTitle } from "@/components/admin/ui";
 
 export default async function CheckoutPage() {
   const me = await requireUserPage();
-  if (me.role === "admin") redirect("/account");
   const lines = await getCartLines(me.id);
   // 購物車是空的或有商品不能買，回購物車處理
   if (lines.length === 0 || lines.some((l) => l.available < l.quantity)) redirect("/account/cart");

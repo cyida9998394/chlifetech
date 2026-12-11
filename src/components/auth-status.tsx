@@ -105,7 +105,7 @@ export default function AuthStatus() {
       <button onClick={handleLogout} aria-label="登出" title="登出" className={iconButtonClass}>
         <LogoutIcon className="h-4 w-4" />
       </button>
-      {user.role !== "admin" && <CartButton count={user.cartCount} />}
+      <CartButton count={user.cartCount} />
     </div>
   );
 }

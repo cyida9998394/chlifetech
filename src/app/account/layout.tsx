@@ -10,9 +10,9 @@ export const metadata: Metadata = {
 
 const tabs = [
   { label: "會員資料", href: "/account" },
-  // memberOnly 的分頁只給一般會員，管理者不會購物，留言也是在後台的「會員留言」回覆
-  { label: "我的訂單", href: "/account/orders", memberOnly: true },
-  { label: "購物車", href: "/account/cart", memberOnly: true },
+  // 管理者也可以購物（方便試用）；memberOnly 的分頁只給一般會員，管理者的留言在後台的「會員留言」回覆
+  { label: "我的訂單", href: "/account/orders" },
+  { label: "購物車", href: "/account/cart" },
   { label: "與我們聯絡", href: "/account/messages", memberOnly: true },
   { label: "修改密碼", href: "/account/password" },
 ];

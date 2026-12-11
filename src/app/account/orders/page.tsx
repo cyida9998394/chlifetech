@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { connectDB } from "@/lib/db";
 import { requireUserPage } from "@/lib/auth";
 import { OrderModel } from "@/models/order";
@@ -9,7 +8,6 @@ import { PageTitle } from "@/components/admin/ui";
 
 export default async function AccountOrdersPage({ searchParams }: PageProps<"/account/orders">) {
   const me = await requireUserPage();
-  if (me.role === "admin") redirect("/account");
   const params = await searchParams;
   const placed = typeof params.placed === "string" ? params.placed : "";
 

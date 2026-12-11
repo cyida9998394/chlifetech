@@ -39,7 +39,6 @@ export type CheckoutInput = {
 export async function placeOrder(input: CheckoutInput): Promise<OrderResult> {
   const me = await getCurrentUser();
   if (!me) return { ok: false, message: "請先登入會員。" };
-  if (me.role === "admin") return { ok: false, message: "管理者帳號不能下單。" };
 
   const delivery = findDelivery(input.method);
   const recipientName = String(input.recipientName ?? "").trim();
