@@ -5,9 +5,10 @@ import AuthStatus from "@/components/auth-status";
 
 const navLinks = [
   { label: "首頁", href: "/", active: true },
-  { label: "關於我們", href: "#about" },
-  { label: "產品選物", href: "#products" },
-  { label: "訂閱我們", href: "#subscribe" },
+  // 加上 / 開頭：在產品頁等其他頁面點，也會回到首頁的對應段落
+  { label: "關於我們", href: "/#about" },
+  { label: "產品選物", href: "/#products" },
+  { label: "訂閱我們", href: "/#subscribe" },
 ];
 
 export default function SiteHeader() {
