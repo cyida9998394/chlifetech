@@ -1,5 +1,6 @@
 import "server-only";
-import { BANK_ACCOUNT, PICKUP_STORE } from "@/lib/company";
+import { getSiteInfo } from "@/lib/site-info";
+import type { SiteInfo } from "@/lib/site-info-types";
 import { deliveryLabel } from "@/lib/delivery";
 import { BRAND, BRAND_SOFT, NAVY, SIGNATURE_TEXT, SITE_URL, emailLayout, escapeHtml } from "@/lib/email-layout";
 import { sendMail } from "@/lib/mailer";
@@ -60,26 +61,28 @@ function preferredText(d: OrderEmailData["delivery"]) {
   return [d.preferredDate, preferredTimeLabel(d.preferredTime)].filter(Boolean).join(" ");
 }
 
-function deliveryText(d: OrderEmailData["delivery"]) {
+function deliveryText(d: OrderEmailData["delivery"], PICKUP_STORE: SiteInfo["pickup"]) {
   if (d.method === "cvs") return `${deliveryLabel(d.method)}（${cvsBrandLabel(d.cvsBrand)} ${d.cvsStore}）`;
   if (d.method === "pickup") return `${deliveryLabel(d.method)}${PICKUP_STORE.address ? `（${PICKUP_STORE.address}）` : ""}`;
   return `${deliveryLabel(d.method)}（${d.address}）`;
 }
 
 // 匯款帳號四個欄位都填好，才把帳號寫進信裡；否則請客人到官網查看
-function bankReady() {
+function bankReady(BANK_ACCOUNT: SiteInfo["bank"]) {
   return Boolean(BANK_ACCOUNT.bankName && BANK_ACCOUNT.bankCode && BANK_ACCOUNT.accountNo && BANK_ACCOUNT.accountName);
 }
 
-function payDeadline(createdAt: Date) {
+function payDeadline(createdAt: Date, BANK_ACCOUNT: SiteInfo["bank"]) {
   return formatDate(new Date(createdAt.getTime() + BANK_ACCOUNT.payWithinDays * 24 * 60 * 60 * 1000));
 }
 
-function orderEmail(o: OrderEmailData) {
+function orderEmail(o: OrderEmailData, info: SiteInfo) {
+  const BANK_ACCOUNT = info.bank;
+  const PICKUP_STORE = info.pickup;
   const ordersUrl = `${SITE_URL}/account/orders`;
   const d = o.delivery;
   const isTransfer = o.paymentMethod === "transfer";
-  const deadline = payDeadline(o.createdAt);
+  const deadline = payDeadline(o.createdAt, BANK_ACCOUNT);
 
   // ---- 純文字版（收信軟體不顯示 HTML 時用）
   const text = [
@@ -95,13 +98,13 @@ function orderEmail(o: OrderEmailData) {
       )
       .join("\n"),
     `商品小計：${money(o.subtotal)}\n運費：${o.shippingFee === 0 ? "免運" : money(o.shippingFee)}\n總計：${money(o.total)}`,
-    `配送方式：${deliveryText(d)}\n${d.method === "pickup" ? "取貨人" : "收件人"}：${d.recipientName}・${d.phone}${
+    `配送方式：${deliveryText(d, PICKUP_STORE)}\n${d.method === "pickup" ? "取貨人" : "收件人"}：${d.recipientName}・${d.phone}${
       preferredText(d) ? `\n希望到貨：${preferredText(d)}（${PREFERRED_DATE_NOTICE}）` : ""
     }`,
     `付款方式：${paymentMethodLabel(o.paymentMethod)}`,
     ...(isTransfer
       ? [
-          bankReady()
+          bankReady(BANK_ACCOUNT)
             ? `請於 ${deadline} 前轉帳 ${money(o.total)} 到以下帳戶：\n銀行：${BANK_ACCOUNT.bankName}（${BANK_ACCOUNT.bankCode}）\n帳號：${BANK_ACCOUNT.accountNo}\n戶名：${BANK_ACCOUNT.accountName}`
             : `請於 ${deadline} 前轉帳 ${money(o.total)}，匯款帳號請到官網「我的訂單」查看。`,
           `轉帳後請到「我的訂單」回報帳號末五碼：${ordersUrl}`,
@@ -143,7 +146,7 @@ function orderEmail(o: OrderEmailData) {
   const infoRow = (label: string, value: string) =>
     `<tr><td width="84" style="padding:4px 0;font-size:13px;color:${MUTED};vertical-align:top">${label}</td><td style="padding:4px 0;font-size:14px;line-height:1.6">${value}</td></tr>`;
 
-  const bankRows = bankReady()
+  const bankRows = bankReady(BANK_ACCOUNT)
     ? [
         infoRow("銀行", `${escapeHtml(BANK_ACCOUNT.bankName)}（${escapeHtml(BANK_ACCOUNT.bankCode)}）`),
         infoRow("帳號", `<strong style="letter-spacing:1px">${escapeHtml(BANK_ACCOUNT.accountNo)}</strong>`),
@@ -185,7 +188,7 @@ function orderEmail(o: OrderEmailData) {
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf8f4;border-radius:10px">
         <tr><td style="padding:14px 18px">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-            ${infoRow("配送方式", escapeHtml(deliveryText(d)))}
+            ${infoRow("配送方式", escapeHtml(deliveryText(d, PICKUP_STORE)))}
             ${
               preferredText(d)
                 ? infoRow(
@@ -217,7 +220,7 @@ function orderEmail(o: OrderEmailData) {
 }
 
 export async function sendOrderConfirmationEmail(order: OrderEmailData) {
-  await sendMail({ to: order.email, ...orderEmail(order) });
+  await sendMail({ to: order.email, ...orderEmail(order, await getSiteInfo()) });
 }
 
 // 資料庫的訂單 → 信件資料（下單時和後台「重寄通知信」共用）

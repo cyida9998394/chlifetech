@@ -5,6 +5,7 @@ import { OrderModel } from "@/models/order";
 import OrderCard, { toOrderView } from "@/components/order-card";
 import CancelOrderButton from "@/components/account/cancel-order-button";
 import TransferPanel from "@/components/account/transfer-panel";
+import { getSiteInfo } from "@/lib/site-info";
 import { EmptyState } from "@/components/account/ui";
 import { PageTitle } from "@/components/admin/ui";
 
@@ -15,7 +16,10 @@ export default async function AccountOrdersPage({ searchParams }: PageProps<"/ac
   const placed = typeof params.placed === "string" ? params.placed : "";
 
   await connectDB();
-  const orders = await OrderModel.find({ userId: me.id }).sort({ createdAt: -1 }).limit(100).lean();
+  const [orders, info] = await Promise.all([
+    OrderModel.find({ userId: me.id }).sort({ createdAt: -1 }).limit(100).lean(),
+    getSiteInfo(),
+  ]);
 
   return (
     <>
@@ -38,7 +42,7 @@ export default async function AccountOrdersPage({ searchParams }: PageProps<"/ac
                 order={view}
                 extra={
                   view.paymentMethod === "transfer" && view.paymentStatus !== "paid" && view.status !== "cancelled" ? (
-                    <TransferPanel orderId={view.id} total={view.total} reported={view.transferLast5} />
+                    <TransferPanel orderId={view.id} total={view.total} reported={view.transferLast5} bank={info.bank} />
                   ) : undefined
                 }
                 actions={view.status === "pending" ? <CancelOrderButton orderId={view.id} orderNo={view.orderNo} /> : undefined}

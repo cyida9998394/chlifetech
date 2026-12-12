@@ -9,11 +9,14 @@ export default function PolicyPage({
   eyebrow,
   title,
   showUpdatedAt = true,
+  updatedLabel = POLICY_UPDATED_AT,
   children,
 }: {
   eyebrow: string;
   title: string;
   showUpdatedAt?: boolean;
+  // 最後更新日期（後台改過政策時是儲存的日期）
+  updatedLabel?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -36,7 +39,7 @@ export default function PolicyPage({
         <div className="rounded-2xl border border-line bg-white px-6 py-8 sm:px-10 sm:py-10">
           {children}
           {showUpdatedAt && (
-            <p className="mt-10 border-t border-line pt-5 text-xs text-ink/45">最後更新：{POLICY_UPDATED_AT}</p>
+            <p className="mt-10 border-t border-line pt-5 text-xs text-ink/45">最後更新：{updatedLabel}</p>
           )}
         </div>
       </div>

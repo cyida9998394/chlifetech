@@ -121,3 +121,13 @@ img {
   -webkit-touch-callout: none;
   user-select: none;
 }
+
+/* 政策內文裡還沒填的聯絡資料（後台「網站資訊」填好就會消失） */
+.policy-fill {
+  border-radius: 0.25rem;
+  background: #fef3c7;
+  padding: 0.1em 0.4em;
+  font-size: 0.875em;
+  font-weight: 500;
+  color: #92400e;
+}

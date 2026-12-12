@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import PolicyPage, { Fill } from "@/components/policy-page";
 import { FacebookIcon, YoutubeIcon } from "@/components/icons";
-import { COMPANY } from "@/lib/company";
+import { getSiteInfo } from "@/lib/site-info";
 
 export const metadata: Metadata = {
   title: "聯絡我們｜CH LIFE TECH 承禾生活科技",
@@ -13,7 +13,8 @@ const rowClass = "flex flex-col gap-1 py-4 sm:flex-row sm:gap-6";
 const dtClass = "w-28 shrink-0 text-sm text-ink/50";
 const ddClass = "text-ink";
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const COMPANY = (await getSiteInfo()).company;
   return (
     <PolicyPage eyebrow="CONTACT US" title="聯絡我們" showUpdatedAt={false}>
       <p className="leading-relaxed text-ink/75">

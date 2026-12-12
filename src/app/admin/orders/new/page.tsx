@@ -5,6 +5,7 @@ import { ProductModel } from "@/models/product";
 import ManualOrderForm, { type ManualOrderProduct } from "@/components/admin/manual-order-form";
 import { PageTitle } from "@/components/admin/ui";
 import { taipeiDate } from "@/lib/order-report";
+import { getSiteInfo } from "@/lib/site-info";
 
 // 後台：建立人工訂單（親友訂購、門市自取），前台看不到這個功能
 export default async function NewManualOrderPage() {
@@ -31,7 +32,7 @@ export default async function NewManualOrderPage() {
       <div className="mt-4">
         <PageTitle title="新增人工訂單" desc="幫親友建立門市自取的訂單；不需要會員帳號，不收運費，前台看不到這個功能。" />
       </div>
-      <ManualOrderForm products={options} today={taipeiDate(new Date())} />
+      <ManualOrderForm products={options} today={taipeiDate(new Date())} pickupAddress={(await getSiteInfo()).pickup.address} />
     </>
   );
 }

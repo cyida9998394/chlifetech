@@ -1,6 +1,5 @@
 import Image from "next/image";
 import { formatDate } from "@/components/admin/ui";
-import { PICKUP_STORE } from "@/lib/company";
 import { cvsBrandLabel, orderStatusLabel, paymentMethodLabel, paymentStatusLabel, preferredTimeLabel } from "@/lib/order-options";
 
 export type OrderView = {
@@ -116,7 +115,7 @@ export default function OrderCard({
               {d.method === "cvs"
                 ? `超商取貨（${cvsBrandLabel(d.cvsBrand)} ${d.cvsStore}）`
                 : d.method === "pickup"
-                  ? `門市自取${PICKUP_STORE.address ? `（${PICKUP_STORE.address}）` : ""}`
+                  ? `門市自取${d.address ? `（${d.address}）` : ""}`
                   : `宅配到府（${d.address}）`}
             </dd>
           </div>

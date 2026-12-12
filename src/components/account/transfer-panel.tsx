@@ -4,18 +4,21 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { reportTransfer } from "@/app/order-actions";
 import Fill from "@/components/fill";
-import { BANK_ACCOUNT } from "@/lib/company";
+import type { BankInfo } from "@/lib/site-info-types";
 
 // 會員「我的訂單」：銀行轉帳還沒付款的訂單，顯示匯款帳號和回報末五碼的欄位
 export default function TransferPanel({
   orderId,
   total,
   reported,
+  bank: BANK_ACCOUNT,
 }: {
   orderId: string;
   total: number;
   // 已經回報過的末五碼
   reported: string;
+  // 匯款帳號（後台「網站資訊」設定）
+  bank: BankInfo;
 }) {
   const router = useRouter();
   const [last5, setLast5] = useState(reported);

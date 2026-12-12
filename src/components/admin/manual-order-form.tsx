@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createManualOrder } from "@/app/admin/orders/manual-actions";
 import Fill from "@/components/fill";
-import { PICKUP_STORE } from "@/lib/company";
 import { MAX_ITEM_NOTE, MAX_ORDER_NOTE, MAX_RECIPIENT_NAME, isValidPhone } from "@/lib/order-options";
 
 export type ManualOrderProduct = {
@@ -27,7 +26,16 @@ const labelClass = "flex flex-col gap-1.5 text-sm font-medium text-ink/80";
 
 let nextKey = 1;
 
-export default function ManualOrderForm({ products, today }: { products: ManualOrderProduct[]; today: string }) {
+export default function ManualOrderForm({
+  products,
+  today,
+  pickupAddress,
+}: {
+  products: ManualOrderProduct[];
+  today: string;
+  // 後台「網站資訊」設定的門市自取地點
+  pickupAddress: string;
+}) {
   const router = useRouter();
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
@@ -245,7 +253,7 @@ export default function ManualOrderForm({ products, today }: { products: ManualO
           <div>
             <p className="text-sm font-bold text-ink">取貨方式：門市自取（免運費）</p>
             <p className="mt-1 text-xs text-ink/50">
-              地點：<Fill value={PICKUP_STORE.address} />
+              地點：<Fill value={pickupAddress} />
             </p>
           </div>
           <fieldset className="flex flex-col gap-2">

@@ -7,7 +7,6 @@ import { useState } from "react";
 import { placeOrder } from "@/app/order-actions";
 import DeliveryOptions from "@/components/delivery-options";
 import AddressFields from "@/components/address-fields";
-import { BANK_ACCOUNT } from "@/lib/company";
 import type { CartLine } from "@/lib/cart";
 import type { DeliveryMethod } from "@/lib/delivery";
 import {
@@ -36,6 +35,7 @@ export default function CheckoutForm({
   saved,
   defaultDelivery,
   preferredRange,
+  payWithinDays,
 }: {
   lines: CartLine[];
   shipping: ShippingSettings;
@@ -44,6 +44,8 @@ export default function CheckoutForm({
   defaultDelivery: DeliveryMethod;
   // 希望到貨日期可以選的範圍（伺服器算好的台灣日期）
   preferredRange: { min: string; max: string };
+  // 下單後幾天內要轉帳（後台「網站資訊」設定）
+  payWithinDays: number;
 }) {
   const router = useRouter();
   const [method, setMethod] = useState<DeliveryMethod>(defaultDelivery);
@@ -260,7 +262,7 @@ export default function CheckoutForm({
           </fieldset>
           {paymentMethod === "transfer" ? (
             <p className="mt-3 text-xs leading-relaxed text-ink/55">
-              送出訂單後會顯示匯款帳號，請在 {BANK_ACCOUNT.payWithinDays} 天內完成轉帳，並到「我的訂單」回報帳號末五碼；我們確認收款後就會出貨。
+              送出訂單後會顯示匯款帳號，請在 {payWithinDays} 天內完成轉帳，並到「我的訂單」回報帳號末五碼；我們確認收款後就會出貨。
             </p>
           ) : (
             <p className="mt-3 text-xs text-ink/55">到門市取貨時現場付款。</p>

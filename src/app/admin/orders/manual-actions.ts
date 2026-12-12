@@ -6,6 +6,7 @@ import { after } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { PICKUP_DELIVERY } from "@/lib/delivery";
+import { getSiteInfo } from "@/lib/site-info";
 import { newOrderNo, reserveStock, restoreStock } from "@/lib/orders";
 import { orderEmailDataOf, sendOrderConfirmationEmail } from "@/lib/order-email";
 import { MAX_ITEM_NOTE, MAX_ORDER_NOTE, MAX_RECIPIENT_NAME, isValidPhone } from "@/lib/order-options";
@@ -143,7 +144,15 @@ export async function createManualOrder(input: ManualOrderInput): Promise<Manual
       paymentStatus: input.paid ? "paid" : "unpaid",
       ...(input.paid ? { paidAt: new Date() } : {}),
       stockDeducted: deductStock,
-      delivery: { method: PICKUP_DELIVERY.value, recipientName: customerName, phone, address: "", cvsBrand: "", cvsStore: "" },
+      // 自取地點存進訂單，之後後台改了地址也不影響舊訂單
+      delivery: {
+        method: PICKUP_DELIVERY.value,
+        recipientName: customerName,
+        phone,
+        address: (await getSiteInfo()).pickup.address,
+        cvsBrand: "",
+        cvsStore: "",
+      },
       note,
       status: "pending",
       statusHistory: [{ status: "pending", by: admin.nickname }],
