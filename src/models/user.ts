@@ -12,7 +12,7 @@ const userSchema = new Schema(
     // 使用者身份：admin = 管理者、user = 一般會員
     role: { type: String, enum: ["user", "admin"], default: "user" },
     // 購物車選的配送方式：home = 宅配、cvs = 超商取貨
-    deliveryMethod: { type: String, enum: ["home", "cvs"], default: "home" },
+    deliveryMethod: { type: String, enum: ["home", "cvs", "pickup"], default: "home" },
     // 預設收件資料：結帳時會自動帶入
     shippingInfo: {
       recipientName: { type: String, trim: true, default: "" },

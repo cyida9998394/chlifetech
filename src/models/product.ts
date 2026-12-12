@@ -21,6 +21,22 @@ const variantSchema = new Schema({
   size: { type: String, trim: true, default: "" },
   weight: { type: String, trim: true, default: "" },
   specs: { type: String, trim: true, default: "" },
+  // 客製配色：這個款式可以換色的部位（遮罩要對齊 customBaseUrl 這張照片）
+  customBaseUrl: { type: String, trim: true, default: "" },
+  customParts: {
+    type: [
+      new Schema(
+        {
+          label: { type: String, required: true, trim: true },
+          palette: { type: String, enum: ["filament", "cord"], required: true },
+          maskUrl: { type: String, trim: true, default: "" },
+          lift: { type: Number, min: 1, max: 12, default: 1 },
+        },
+        { _id: false },
+      ),
+    ],
+    default: [],
+  },
 });
 
 // 產品上架管理：後台新增、編輯，狀態是「上架中」的才會出現在首頁
@@ -42,6 +58,13 @@ const productSchema = new Schema(
     variants: { type: [variantSchema], default: [] },
     // 選項是「顏色」（色票）還是「款式」（名稱＋照片，例如不同造型）
     variantType: { type: String, enum: ["color", "style"], default: "color" },
+    // 客製配色：開啟後，有設定換色部位的款式會在產品頁顯示選色；雙色加價（新台幣，0 = 不加價）
+    colorCustom: {
+      enabled: { type: Boolean, default: false },
+      twoToneSurcharge: { type: Number, min: 0, default: 0 },
+      // 開放客製款下單：關閉時客人還是可以配色看效果，但不能加入購物車（例如金流還沒接好）
+      orderable: { type: Boolean, default: false },
+    },
     // 後台勾選「較長備貨」：產品頁名稱旁邊會顯示提醒標籤（不影響下單）
     longLeadTime: { type: Boolean, default: false },
     // 客製化顏色預覽：前台讓使用者自己選顏色，畫面即時換色

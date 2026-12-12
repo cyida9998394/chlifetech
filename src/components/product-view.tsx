@@ -4,6 +4,9 @@ import { useState } from "react";
 import { ColorOptions, DEFAULT_CUSTOM_COLOR, ProductImages, type ColorSelection } from "@/components/product-gallery";
 import PurchasePanel from "@/components/purchase-panel";
 import ShareButton from "@/components/share-button";
+import Link from "next/link";
+import { CUSTOM_LEAD_DAYS, type CustomPart } from "@/lib/custom-colors";
+import type { ShippingSettings } from "@/lib/order-options";
 
 export type ProductViewData = {
   id: string;
@@ -28,7 +31,13 @@ export type ProductViewData = {
     size: string;
     weight: string;
     specs: string;
+    // 客製配色：遮罩對齊的照片（空白 = 封面照）和換色部位
+    customBaseUrl: string;
+    customParts: CustomPart[];
   }[];
+  // 客製配色有開啟時才有值
+  // orderable：開放客製款下單（關閉時只能配色看效果）
+  colorCustom: { twoToneSurcharge: number; orderable: boolean } | null;
   // color = 用色票選、style = 用名稱和照片選（例如不同造型）
   variantType: "color" | "style";
   // 後台勾了「較長備貨」，名稱旁邊顯示標籤
@@ -43,7 +52,16 @@ export type ProductViewData = {
 
 // 產品頁的內容：前台產品頁和後台「預覽」共用，兩邊看起來才會一模一樣
 // 左邊是照片牆，右邊是名稱、顏色、價格和購買；選的顏色兩邊共用
-export default function ProductView({ product, preview }: { product: ProductViewData; preview?: boolean }) {
+export default function ProductView({
+  product,
+  preview,
+  shipping,
+}: {
+  product: ProductViewData;
+  preview?: boolean;
+  // 後台的運費設定，產品頁用來估算金額
+  shipping?: ShippingSettings;
+}) {
   const { variants, customizer } = product;
   // 沒有顏色但有客製化時直接選自訂
   const [selected, setSelected] = useState<ColorSelection>(variants.length === 0 && customizer ? "custom" : 0);
@@ -55,6 +73,9 @@ export default function ProductView({ product, preview }: { product: ProductView
   const totalStock = variants.length > 0 ? variants.reduce((sum, v) => sum + v.stock, 0) : product.stock;
   const stock = custom ? totalStock : variant ? variant.stock : product.stock;
   const heroUrl = variant?.imageUrl || product.imageUrl;
+
+  // 客製配色在獨立的頁面選；產品頁只放入口（這個款式有設定換色部位才顯示）
+  const canCustomize = Boolean(product.colorCustom && variant && variant.customParts.length > 0);
   // 選到的顏色／款式有自己的照片就只顯示那一款的，否則用產品共用的照片
   const gallery = variant && variant.gallery.length > 0 ? variant.gallery : product.gallery;
 
@@ -103,6 +124,27 @@ export default function ProductView({ product, preview }: { product: ProductView
             onCustomColor={setCustomColor}
           />
 
+          {canCustomize && variant && (
+            <div className="flex items-center justify-between gap-4 rounded-2xl border border-brand-navy/30 bg-gradient-to-r from-brand-soft/70 to-white px-5 py-4">
+              <div>
+                <p className="text-sm font-bold text-ink">想自己配色？</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-ink/55">
+                  外殼、邊框、繩子都能換色，即時看到配色效果。客製款約需 {CUSTOM_LEAD_DAYS} 個工作天製作。
+                </p>
+              </div>
+              {preview ? (
+                <span className="shrink-0 rounded-full bg-brand-navy/60 px-4 py-2 text-sm font-medium text-white">客製配色</span>
+              ) : (
+                <Link
+                  href={`/products/${product.id}/customize?style=${encodeURIComponent(variant.name)}`}
+                  className="shrink-0 rounded-full bg-brand-navy px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-navy/85"
+                >
+                  客製配色 →
+                </Link>
+              )}
+            </div>
+          )}
+
           <PurchasePanel
             productId={product.id}
             price={product.price}
@@ -113,6 +155,7 @@ export default function ProductView({ product, preview }: { product: ProductView
             customColor={custom ? customColor : ""}
             stock={stock}
             preview={preview}
+            shipping={shipping}
           />
 
           {product.tags.length > 0 && (

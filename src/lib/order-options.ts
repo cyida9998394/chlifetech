@@ -24,13 +24,40 @@ export function cvsBrandLabel(value?: string | null) {
   return CVS_BRANDS.find((b) => b.value === value)?.label ?? "";
 }
 
-// 目前只有貨到付款（宅配付給物流、超商取貨在門市付款）
-export const PAYMENT_LABEL = "貨到付款";
+// 付款方式：銀行轉帳（全部配送方式都可以）、到店付款（只有門市自取，也就是後台的人工訂單）
+export const PAYMENT_METHODS = [
+  { value: "transfer", label: "銀行轉帳", hint: "下單後轉帳到我們的帳戶，確認收款後出貨" },
+  { value: "store", label: "到店付款", hint: "到門市取貨時現場付款" },
+] as const;
+
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number]["value"];
+
+// 這個配送方式可以用哪些付款方式
+export function paymentMethodsFor(delivery: string) {
+  return PAYMENT_METHODS.filter((p) => p.value === "transfer" || delivery === "pickup");
+}
+
+// 舊訂單是貨到付款（cod）
+export function paymentMethodLabel(value?: string | null) {
+  if (value === "cod") return "貨到付款";
+  return PAYMENT_METHODS.find((p) => p.value === value)?.label ?? "銀行轉帳";
+}
+
+// 付款狀態：銀行轉帳的訂單，管理者確認收到款項後改成已付款
+export function paymentStatusLabel(status?: string | null) {
+  return status === "paid" ? "已付款" : "待付款";
+}
+
+// 轉帳帳號末五碼
+export function isValidLast5(value: string) {
+  return /^\d{5}$/.test(value);
+}
 
 export const MAX_RECIPIENT_NAME = 30;
 export const MAX_ADDRESS = 120;
 export const MAX_STORE = 40;
 export const MAX_ORDER_NOTE = 300;
+export const MAX_ITEM_NOTE = 300;
 export const MAX_TRACKING = 40;
 
 // 台灣手機（09 開頭 10 碼）或市話（含區碼 9–10 碼），可以有 - 或空白
@@ -43,6 +70,8 @@ export function isValidPhone(value: string) {
 export type ShippingSettings = { home: number; cvs: number; freeOver: number };
 
 export function shippingFee(settings: ShippingSettings, method: string, subtotal: number) {
+  // 門市自取不收運費
+  if (method === "pickup") return 0;
   if (settings.freeOver > 0 && subtotal >= settings.freeOver) return 0;
   return method === "cvs" ? settings.cvs : settings.home;
 }
@@ -68,4 +97,40 @@ export function cleanShippingInfo(input: Partial<Record<keyof ShippingInfo, unkn
   if (info.cvsStore.length > MAX_STORE) return { info, error: `門市名稱最多 ${MAX_STORE} 個字。` };
   if (info.cvsStore && !info.cvsBrand) return { info, error: "請選擇超商。" };
   return { info, error: null };
+}
+
+// 希望到貨日期（選填）：最早下單後第 3 天、最晚第 30 天（台灣時間）；實際到貨依物流狀況
+export const PREFERRED_DATE_MIN_DAYS = 3;
+export const PREFERRED_DATE_MAX_DAYS = 30;
+export const PREFERRED_DATE_NOTICE = "實際到貨日期會依物流狀況而定，我們會盡量配合，但無法保證準時送達。";
+
+function taipeiDayString(base: Date, plusDays: number) {
+  return new Date(base.getTime() + 8 * 60 * 60 * 1000 + plusDays * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+export function preferredDateRange(now = new Date()) {
+  return { min: taipeiDayString(now, PREFERRED_DATE_MIN_DAYS), max: taipeiDayString(now, PREFERRED_DATE_MAX_DAYS) };
+}
+
+// 空字串 = 沒有指定；有填就要是範圍內的 YYYY-MM-DD
+export function isValidPreferredDate(value: string, now = new Date()) {
+  if (value === "") return true;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const { min, max } = preferredDateRange(now);
+  return value >= min && value <= max;
+}
+
+// 希望到貨時段（只有宅配可以選）：照宅配業者常見的時段，空字串 = 不指定
+export const PREFERRED_TIMES = [
+  { value: "", label: "不指定" },
+  { value: "morning", label: "13 點前" },
+  { value: "afternoon", label: "14～18 點" },
+] as const;
+
+export function preferredTimeOf(value: unknown) {
+  return PREFERRED_TIMES.find((t) => t.value === value && t.value !== "")?.value ?? "";
+}
+
+export function preferredTimeLabel(value?: string | null) {
+  return PREFERRED_TIMES.find((t) => t.value === value && t.value !== "")?.label ?? "";
 }

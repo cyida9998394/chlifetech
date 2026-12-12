@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublicProduct } from "@/lib/public-products";
-import { channelsOf } from "@/lib/product-options";
-import { hasRichContent, plainTextToHtml, sanitizeRichText } from "@/lib/rich-text";
 import ProductView from "@/components/product-view";
+import { getShippingSettings } from "@/lib/shipping";
+import { toProductViewData } from "@/lib/product-view-data";
 
 export async function generateMetadata({ params }: PageProps<"/products/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -34,16 +34,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
   const { id } = await params;
   const product = await getPublicProduct(id);
   if (!product) notFound();
-
-  // 客製化顏色預覽要開啟，而且底圖和遮罩都有上傳才顯示
-  const c = product.customizer;
-  const customizer =
-    c?.enabled && c.baseImageUrl && c.maskImageUrl ? { baseUrl: c.baseImageUrl, maskUrl: c.maskImageUrl } : null;
-  const shopeeUrl = channelsOf(product).includes("shopee") && product.shopeeUrl ? product.shopeeUrl : null;
-  // 存檔時已經清過，顯示前再清一次多一層保險
-  const article = hasRichContent(product.description)
-    ? sanitizeRichText(plainTextToHtml(product.description ?? ""))
-    : "";
+  const shipping = await getShippingSettings();
 
   return (
     <article className="bg-white">
@@ -52,36 +43,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
           ← 回產品選物
         </Link>
 
-        <ProductView
-          product={{
-            id: product._id.toString(),
-            productNo: product.productNo ?? "",
-            name: product.name,
-            summary: product.summary ?? "",
-            tags: product.tags ?? [],
-            price: product.price,
-            originalPrice: product.originalPrice ?? 0,
-            gallery: product.gallery ?? [],
-            stock: product.stock,
-            imageUrl: product.imageUrl ?? "",
-            variants: (product.variants ?? []).map((v) => ({
-              name: v.name,
-              color: v.color,
-              stock: v.stock,
-              imageUrl: v.imageUrl ?? "",
-              gallery: v.gallery ?? [],
-              size: v.size ?? "",
-              weight: v.weight ?? "",
-              specs: v.specs ?? "",
-            })),
-            variantType: product.variantType === "style" ? "style" : "color",
-            longLeadTime: product.longLeadTime ?? false,
-            customizer,
-            shopeeUrl,
-            purchaseMode: product.purchaseMode === "shopee" ? "shopee" : "website",
-            articleHtml: article,
-          }}
-        />
+        <ProductView shipping={shipping} product={toProductViewData(product)} />
       </div>
     </article>
   );

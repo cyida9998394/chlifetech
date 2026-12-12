@@ -3,7 +3,8 @@
 import { startTransition, useActionState } from "react";
 import { updateShippingInfo } from "@/app/account/actions";
 import { ActionMessage, buttonClass, inputClass, labelClass } from "@/components/account/ui";
-import { CVS_BRANDS, MAX_ADDRESS, MAX_RECIPIENT_NAME, MAX_STORE, type ShippingInfo } from "@/lib/order-options";
+import AddressFields from "@/components/address-fields";
+import { CVS_BRANDS, MAX_RECIPIENT_NAME, MAX_STORE, type ShippingInfo } from "@/lib/order-options";
 
 const hintClass = "text-xs font-normal text-ink/50";
 
@@ -45,17 +46,13 @@ export default function ShippingInfoForm({ initial }: { initial: ShippingInfo })
           />
         </label>
       </div>
-      <label className={labelClass}>
-        宅配地址
-        <input
-          name="address"
-          maxLength={MAX_ADDRESS}
-          autoComplete="street-address"
-          defaultValue={initial.address}
-          placeholder="縣市、區、路名、號、樓層"
-          className={inputClass}
-        />
-      </label>
+      <AddressFields
+        name="address"
+        label="宅配地址"
+        defaultValue={initial.address}
+        inputClass={inputClass}
+        labelClass={labelClass}
+      />
       <div className="grid gap-4 sm:grid-cols-[160px_1fr]">
         <label className={labelClass}>
           常用超商

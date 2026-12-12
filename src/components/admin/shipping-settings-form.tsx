@@ -48,6 +48,7 @@ export default function ShippingSettingsForm({ initial }: { initial: ShippingSet
       {field("home", "宅配運費", "0 = 免運")}
       {field("cvs", "超商取貨運費", "0 = 免運")}
       {field("freeOver", "滿額免運", "訂單滿多少免運；0 = 不設定")}
+      <p className="basis-full text-xs text-ink/45 sm:order-last">門市自取一律免運費。</p>
       <div className="flex items-center gap-3 pb-5">
         <button
           type="button"

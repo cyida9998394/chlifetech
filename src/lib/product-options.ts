@@ -1,3 +1,4 @@
+import type { CustomPart } from "@/lib/custom-colors";
 // 產品上架管理的欄位限制，前端（即時提示）和後端（實際檢查）共用
 export const MAX_PRODUCT_NAME = 40;
 export const MAX_PRODUCT_SUMMARY = 80;
@@ -73,6 +74,9 @@ export type ProductVariant = {
   size: string;
   weight: string;
   specs: string;
+  // 客製配色（選填）：遮罩對齊的照片（空白 = 用封面照）和換色部位
+  customBaseUrl: string;
+  customParts: CustomPart[];
 };
 
 export const MAX_VARIANT_SIZE = 40;
@@ -127,9 +131,9 @@ export function isOnSale(p: { price: number; originalPrice?: number | null }) {
   return !!p.originalPrice && p.originalPrice > p.price && p.price > 0;
 }
 
-// 購買方式：在官網買（加入購物車、貨到付款）或直接到蝦皮買
+// 購買方式：在官網買（加入購物車、銀行轉帳或到店付款）或直接到蝦皮買
 export const PURCHASE_MODES = [
-  { value: "website", label: "在官網購買", hint: "加入購物車、貨到付款" },
+  { value: "website", label: "在官網購買", hint: "加入購物車、銀行轉帳" },
   { value: "shopee", label: "到蝦皮購買", hint: "按鈕直接連到蝦皮" },
 ] as const;
 

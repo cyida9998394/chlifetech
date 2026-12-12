@@ -97,6 +97,10 @@ export default function CartList({ initial, delivery: initialDelivery }: { initi
                     規格：{l.customColor ? `自訂 ${l.customColor.toUpperCase()}` : l.variantName}
                   </p>
                 )}
+                {l.options && <p className="mt-0.5 text-xs text-ink/60">配色：{l.options}</p>}
+                {l.optionsSurcharge > 0 && (
+                  <p className="mt-0.5 text-xs text-brand-navy">含雙色配色 +NT${l.optionsSurcharge.toLocaleString()}</p>
+                )}
                 <p className="mt-1 text-sm tabular-nums text-ink/70">NT$ {l.price.toLocaleString()}</p>
                 {problem && <p className="mt-1 text-xs text-red-600">{problem}</p>}
               </div>
@@ -155,7 +159,7 @@ export default function CartList({ initial, delivery: initialDelivery }: { initi
             href="/account/checkout"
             className="rounded-full bg-brand-navy px-6 py-3 text-center text-sm font-medium text-white transition-colors hover:bg-brand-navy/85"
           >
-            前往結帳（貨到付款）
+            前往結帳
           </Link>
         ) : (
           <button type="button" disabled className="cursor-not-allowed rounded-full bg-ink/20 px-6 py-3 text-sm font-medium text-ink/50">
@@ -163,7 +167,7 @@ export default function CartList({ initial, delivery: initialDelivery }: { initi
           </button>
         )}
         <p className="text-xs leading-relaxed text-ink/50">
-          {canCheckout ? "官網訂單採貨到付款：宅配時付給物流人員，超商取貨時在門市付款。" : "有商品目前無法購買，請先調整數量或移除，才能結帳。"}
+          {canCheckout ? "付款方式：銀行轉帳。" : "有商品目前無法購買，請先調整數量或移除，才能結帳。"}
         </p>
       </div>
     </div>

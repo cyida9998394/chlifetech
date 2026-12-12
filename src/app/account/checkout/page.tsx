@@ -4,6 +4,7 @@ import { requireUserPage } from "@/lib/auth";
 import { getCartLines } from "@/lib/cart";
 import { getShippingSettings } from "@/lib/shipping";
 import { DEFAULT_DELIVERY, findDelivery } from "@/lib/delivery";
+import { preferredDateRange } from "@/lib/order-options";
 import { UserModel } from "@/models/user";
 import { EMPTY_SHIPPING_INFO } from "@/lib/order-options";
 import CheckoutForm from "@/components/account/checkout-form";
@@ -26,12 +27,13 @@ export default async function CheckoutPage() {
       <div className="mb-4">
         <BackLink href="/account/cart">回購物車</BackLink>
       </div>
-      <PageTitle title="結帳" desc="填寫收件資料，確認後送出訂單。付款方式為貨到付款。" />
+      <PageTitle title="結帳" desc="填寫收件資料、選擇付款方式，確認後送出訂單。" />
       <CheckoutForm
         lines={lines}
         shipping={shipping}
         saved={{ ...saved, recipientName: saved.recipientName || user?.name || "" }}
         defaultDelivery={findDelivery(user?.deliveryMethod)?.value ?? DEFAULT_DELIVERY}
+        preferredRange={preferredDateRange()}
       />
     </>
   );

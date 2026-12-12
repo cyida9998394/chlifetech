@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomInt, timingSafeEqual } from "crypto";
-import { EMAIL_LOGO_JPG_BASE64 } from "@/lib/email-logo";
+import { BRAND, BRAND_SOFT, NAVY, SIGNATURE_TEXT, emailLayout, escapeHtml } from "@/lib/email-layout";
 import { sendMail } from "@/lib/mailer";
 
 export const CODE_TTL_MINUTES = 10;
@@ -25,16 +25,7 @@ export function codeExpiry() {
   return new Date(Date.now() + CODE_TTL_MINUTES * 60 * 1000);
 }
 
-const SITE_URL = "https://www.chlifetech.com.tw";
-const LOGO_CID = "ch-logo";
-
-// 品牌色，跟 globals.css 的 ink / brand-navy / brand / brand-soft 一致
-const INK = "#1c2331";
-const NAVY = "#1f3a63";
-const BRAND = "#3a78ad";
-const BRAND_SOFT = "#e6eef7";
-
-// 信件用 table 排版、樣式全部寫在 style 裡，Gmail / Outlook / 手機 App 才會顯示一致
+// 驗證碼信件：外框在 email-layout.ts
 // intro、notes 可以是多段文字，每段一個 <p>；closing 是署名前的一句話
 function codeEmail(
   title: string,
@@ -44,22 +35,11 @@ function codeEmail(
 ) {
   const paragraphs = Array.isArray(intro) ? intro : [intro];
   const noteList = notes ?? [`驗證碼 ${CODE_TTL_MINUTES} 分鐘內有效。如果這不是您本人的操作，請忽略這封信。`];
-  const signature = ["CH LIFE TECH｜承禾生活科技有限公司", "讓科技融入生活，讓每一天更加美好。", `官方網站：${SITE_URL}`];
+  const signature = SIGNATURE_TEXT;
 
   const text = [...paragraphs, `驗證碼：${code}`, ...noteList, ...(closing ? [closing] : []), "—", ...signature].join("\n\n");
 
-  const html = `<!doctype html>
-<html lang="zh-Hant">
-<body style="margin:0;padding:0;background:#eef0f4">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef0f4">
-<tr><td align="center" style="padding:32px 12px">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden;font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;color:${INK}">
-    <!-- 頂部漸層線：呼應 Logo 的藍色弧線 -->
-    <tr><td style="height:6px;line-height:6px;font-size:0;background:${NAVY};background-image:linear-gradient(90deg,${NAVY},${BRAND},#7fb3e0)">&nbsp;</td></tr>
-    <tr><td align="center" style="padding:32px 32px 8px">
-      <img src="cid:${LOGO_CID}" width="200" alt="CH LIFE TECH 承禾生活科技" style="display:block;width:200px;max-width:100%;height:auto;border:0">
-    </td></tr>
-    <tr><td style="padding:16px 32px 0">
+  const { html, attachments } = emailLayout(`    <tr><td style="padding:16px 32px 0">
       <h1 style="margin:0 0 20px;font-size:20px;font-weight:700;color:${NAVY};text-align:center;letter-spacing:2px">${title}</h1>
       ${paragraphs.map((p) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.8">${p}</p>`).join("\n      ")}
     </td></tr>
@@ -75,34 +55,13 @@ function codeEmail(
     <tr><td style="padding:16px 32px 0">
       ${noteList.map((n) => `<p style="margin:0 0 10px;font-size:13px;line-height:1.7;color:#6b7280">${n}</p>`).join("\n      ")}
       ${closing ? `<p style="margin:18px 0 0;font-size:15px;line-height:1.8">${closing}</p>` : ""}
-    </td></tr>
-    <!-- 署名：分隔線樣式取自 Logo 的「— CH Life Tech —」 -->
-    <tr><td align="center" style="padding:28px 32px 8px">
-      <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-        <td width="40" style="width:40px;vertical-align:middle"><div style="height:1px;line-height:1px;font-size:0;background:${NAVY}">&nbsp;</div></td>
-        <td style="padding:0 12px;font-size:13px;line-height:20px;font-weight:700;letter-spacing:3px;color:${NAVY};vertical-align:middle">CH LIFE TECH</td>
-        <td width="40" style="width:40px;vertical-align:middle"><div style="height:1px;line-height:1px;font-size:0;background:${NAVY}">&nbsp;</div></td>
-      </tr></table>
-      <p style="margin:10px 0 4px;font-size:14px;font-weight:700">承禾生活科技有限公司</p>
-      <p style="margin:0 0 20px;font-size:13px;color:#6b7280">讓科技融入生活，讓每一天更加美好。</p>
-      <a href="${SITE_URL}" style="display:inline-block;padding:10px 28px;background:${NAVY};color:#ffffff;text-decoration:none;border-radius:999px;font-size:14px;letter-spacing:1px">前往官方網站</a>
-      <p style="margin:10px 0 0;font-size:12px"><a href="${SITE_URL}" style="color:${BRAND};text-decoration:none">${SITE_URL.replace("https://", "")}</a></p>
-    </td></tr>
-    <!-- 底部品牌標語 -->
-    <tr><td style="height:24px;font-size:0">&nbsp;</td></tr>
-    <tr><td align="center" style="padding:16px;background:${NAVY};font-size:12px;letter-spacing:4px;color:#c9d8ea">創新 · 科技 · 品質 · 生活</td></tr>
-  </table>
-  <p style="margin:16px 0 0;font-size:11px;color:#9ca3af;font-family:sans-serif">此信件由系統自動發送，請勿直接回覆。</p>
-</td></tr>
-</table>
-</body>
-</html>`;
+    </td></tr>`);
 
   return {
     subject: subject ?? `${title}｜CH LIFE TECH 承禾生活科技`,
     text,
     html,
-    attachments: [{ filename: "ch-logo.jpg", content: Buffer.from(EMAIL_LOGO_JPG_BASE64, "base64"), cid: LOGO_CID }],
+    attachments,
   };
 }
 
@@ -178,14 +137,24 @@ export async function sendPasswordChangeEmail(email: string, code: string) {
   });
 }
 
-function escapeHtml(text: string) {
-  return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-}
-
 // 管理者刪除會員前，確認碼寄到管理者自己的信箱
 export async function sendDeleteUserEmail(adminEmail: string, code: string, targetEmail: string) {
   await sendMail({
     to: adminEmail,
     ...codeEmail("刪除會員確認碼", `你正在刪除會員 ${escapeHtml(targetEmail)}，請輸入以下確認碼完成刪除：`, code),
+  });
+}
+
+// 管理者取消訂單前，驗證碼寄到管理者自己的信箱
+export async function sendCancelOrderEmail(adminEmail: string, code: string, orderNo: string) {
+  await sendMail({
+    to: adminEmail,
+    ...codeEmail("取消訂單驗證碼", `你正在取消訂單 ${escapeHtml(orderNo)}，請輸入以下驗證碼完成取消：`, code, {
+      subject: `【CH LIFE TECH 承禾生活科技】取消訂單驗證碼（訂單編號 ${orderNo}）`,
+      notes: [
+        "驗證碼 10 分鐘內有效。取消後庫存會補回去，而且訂單無法再修改。",
+        "如果這不是你本人的操作，請不要輸入驗證碼，並盡快修改管理者密碼。",
+      ],
+    }),
   });
 }

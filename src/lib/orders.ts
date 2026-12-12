@@ -4,11 +4,13 @@ import { ProductModel } from "@/models/product";
 import { CounterModel } from "@/models/counter";
 import { taipeiDateKey } from "@/lib/product-no";
 
-type StockLine = { productId: string | Types.ObjectId; variantName: string; customColor: string; quantity: number };
+// options：客製配色（有值就是客製款，接單製作，不扣也不補庫存）
+type StockLine = { productId: string | Types.ObjectId; variantName: string; customColor: string; options?: string; quantity: number };
 
 // 扣庫存（或補回庫存，delta 是正數時）。用條件更新，庫存不夠就不會扣，兩個人同時買也不會超賣
 // 自訂顏色：有分顏色的產品是接單訂製，不扣任何顏色；沒分顏色的產品扣總庫存
 async function changeStock(line: StockLine, delta: number) {
+  if (line.options) return true;
   const id = new Types.ObjectId(String(line.productId));
   const product = await ProductModel.findById(id, { variants: 1 }).lean();
   if (!product) return delta > 0; // 產品被刪除了：補回時當作成功，扣的時候當作失敗
@@ -43,11 +45,18 @@ export async function reserveStock(lines: StockLine[]) {
 }
 
 // 訂單商品 → 補庫存需要的欄位（不要直接展開 mongoose 的子文件）
-export function stockLineOf(item: { productId: Types.ObjectId | string; variantName?: string | null; customColor?: string | null; quantity: number }): StockLine {
+export function stockLineOf(item: {
+  productId: Types.ObjectId | string;
+  variantName?: string | null;
+  customColor?: string | null;
+  options?: string | null;
+  quantity: number;
+}): StockLine {
   return {
     productId: item.productId.toString(),
     variantName: item.variantName ?? "",
     customColor: item.customColor ?? "",
+    options: item.options ?? "",
     quantity: item.quantity,
   };
 }

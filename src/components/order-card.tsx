@@ -1,19 +1,48 @@
 import Image from "next/image";
 import { formatDate } from "@/components/admin/ui";
-import { PAYMENT_LABEL, cvsBrandLabel, orderStatusLabel } from "@/lib/order-options";
+import { PICKUP_STORE } from "@/lib/company";
+import { cvsBrandLabel, orderStatusLabel, paymentMethodLabel, paymentStatusLabel, preferredTimeLabel } from "@/lib/order-options";
 
 export type OrderView = {
   id: string;
   orderNo: string;
   createdAt: Date | string;
   status: string;
-  items: { productNo: string; name: string; variantName: string; customColor: string; imageUrl: string; price: number; quantity: number }[];
+  items: {
+    productNo: string;
+    name: string;
+    variantName: string;
+    customColor: string;
+    imageUrl: string;
+    price: number;
+    quantity: number;
+    // 客製化備註
+    note: string;
+    // 客製配色（顯示文字）
+    options: string;
+  }[];
   subtotal: number;
   shippingFee: number;
   total: number;
-  delivery: { method: string; recipientName: string; phone: string; address: string; cvsBrand: string; cvsStore: string };
+  delivery: {
+    method: string;
+    recipientName: string;
+    phone: string;
+    address: string;
+    cvsBrand: string;
+    cvsStore: string;
+    // 希望到貨日期、時段（選填）
+    preferredDate: string;
+    preferredTime: string;
+  };
   note: string;
   trackingNo: string;
+  // transfer 銀行轉帳、store 到店付款、cod 舊的貨到付款
+  paymentMethod: string;
+  paymentStatus: "unpaid" | "paid";
+  transferLast5: string;
+  // 人工訂單的 LINE ID
+  lineId: string;
 };
 
 const STATUS_BADGE: Record<string, string> = {
@@ -24,8 +53,18 @@ const STATUS_BADGE: Record<string, string> = {
 };
 
 // 訂單卡片：會員的「我的訂單」和後台都用這個顯示訂單內容
-export default function OrderCard({ order, actions }: { order: OrderView; actions?: React.ReactNode }) {
+// extra：放在訂單內容下面的區塊（例如會員的匯款資訊）
+export default function OrderCard({
+  order,
+  actions,
+  extra,
+}: {
+  order: OrderView;
+  actions?: React.ReactNode;
+  extra?: React.ReactNode;
+}) {
   const d = order.delivery;
+  const showPaymentStatus = (order.paymentMethod === "transfer" || order.paymentMethod === "store") && order.status !== "cancelled";
   return (
     <article className="rounded-2xl border border-line bg-white p-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -43,7 +82,7 @@ export default function OrderCard({ order, actions }: { order: OrderView; action
 
       <ul className="mt-4 flex flex-col gap-3">
         {order.items.map((item, i) => (
-          <li key={i} className="flex items-center gap-3">
+          <li key={i} className="flex items-start gap-3">
             <span className="relative h-14 w-11 shrink-0 overflow-hidden rounded-md bg-mist">
               {item.imageUrl && <Image src={item.imageUrl} alt="" fill unoptimized sizes="44px" className="object-cover" />}
             </span>
@@ -56,6 +95,13 @@ export default function OrderCard({ order, actions }: { order: OrderView; action
                 {item.customColor ? `自訂 ${item.customColor.toUpperCase()}・` : item.variantName ? `${item.variantName}・` : ""}
                 NT${item.price.toLocaleString()} × {item.quantity}
               </span>
+              {item.options && <span className="block text-xs text-ink/60">配色：{item.options}</span>}
+              {item.note && (
+                <span className="mt-1 block whitespace-pre-line rounded-lg bg-cream px-2.5 py-1.5 text-xs text-ink/75">
+                  <span className="mr-1 font-medium text-brand-navy">客製化</span>
+                  {item.note}
+                </span>
+              )}
             </span>
             <span className="text-sm tabular-nums text-ink">NT${(item.price * item.quantity).toLocaleString()}</span>
           </li>
@@ -67,18 +113,53 @@ export default function OrderCard({ order, actions }: { order: OrderView; action
           <div>
             <dt className="inline text-ink/50">配送：</dt>
             <dd className="inline">
-              {d.method === "cvs" ? `超商取貨（${cvsBrandLabel(d.cvsBrand)} ${d.cvsStore}）` : `宅配到府（${d.address}）`}
+              {d.method === "cvs"
+                ? `超商取貨（${cvsBrandLabel(d.cvsBrand)} ${d.cvsStore}）`
+                : d.method === "pickup"
+                  ? `門市自取${PICKUP_STORE.address ? `（${PICKUP_STORE.address}）` : ""}`
+                  : `宅配到府（${d.address}）`}
             </dd>
           </div>
           <div>
-            <dt className="inline text-ink/50">收件人：</dt>
+            <dt className="inline text-ink/50">{d.method === "pickup" ? "取貨人：" : "收件人："}</dt>
             <dd className="inline">
               {d.recipientName}・{d.phone}
             </dd>
           </div>
+          {(d.preferredDate || d.preferredTime) && (
+            <div>
+              <dt className="inline text-ink/50">希望到貨：</dt>
+              <dd className="inline">
+                <span className="font-medium text-ink">
+                  {[d.preferredDate, preferredTimeLabel(d.preferredTime)].filter(Boolean).join(" ")}
+                </span>
+                <span className="ml-1 text-xs text-ink/45">（依實際物流狀況）</span>
+              </dd>
+            </div>
+          )}
+          {order.lineId && (
+            <div>
+              <dt className="inline text-ink/50">LINE ID：</dt>
+              <dd className="inline select-all">{order.lineId}</dd>
+            </div>
+          )}
           <div>
             <dt className="inline text-ink/50">付款：</dt>
-            <dd className="inline">{PAYMENT_LABEL}</dd>
+            <dd className="inline">
+              {paymentMethodLabel(order.paymentMethod)}
+              {showPaymentStatus && (
+                <span
+                  className={`ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${
+                    order.paymentStatus === "paid" ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-700"
+                  }`}
+                >
+                  {paymentStatusLabel(order.paymentStatus)}
+                </span>
+              )}
+              {order.paymentMethod === "transfer" && order.transferLast5 && (
+                <span className="ml-2 text-xs text-ink/50">末五碼 {order.transferLast5}</span>
+              )}
+            </dd>
           </div>
           {order.trackingNo && (
             <div>
@@ -109,6 +190,7 @@ export default function OrderCard({ order, actions }: { order: OrderView; action
         </dl>
       </div>
 
+      {extra && <div className="mt-4 border-t border-line pt-4">{extra}</div>}
       {actions && <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-line pt-4">{actions}</div>}
     </article>
   );
@@ -128,6 +210,8 @@ export function toOrderView(o: {
     imageUrl?: string | null;
     price: number;
     quantity: number;
+    note?: string | null;
+    options?: string | null;
   }[];
   subtotal: number;
   shippingFee: number;
@@ -139,9 +223,15 @@ export function toOrderView(o: {
     address?: string | null;
     cvsBrand?: string | null;
     cvsStore?: string | null;
+    preferredDate?: string | null;
+    preferredTime?: string | null;
   } | null;
   note?: string | null;
   trackingNo?: string | null;
+  paymentMethod?: string | null;
+  paymentStatus?: string | null;
+  transferLast5?: string | null;
+  lineId?: string | null;
 }): OrderView {
   const d = o.delivery;
   return {
@@ -157,6 +247,8 @@ export function toOrderView(o: {
       imageUrl: i.imageUrl ?? "",
       price: i.price,
       quantity: i.quantity,
+      note: i.note ?? "",
+      options: i.options ?? "",
     })),
     subtotal: o.subtotal,
     shippingFee: o.shippingFee,
@@ -168,8 +260,14 @@ export function toOrderView(o: {
       address: d?.address ?? "",
       cvsBrand: d?.cvsBrand ?? "",
       cvsStore: d?.cvsStore ?? "",
+      preferredDate: d?.preferredDate ?? "",
+      preferredTime: d?.preferredTime ?? "",
     },
     note: o.note ?? "",
     trackingNo: o.trackingNo ?? "",
+    paymentMethod: o.paymentMethod ?? "cod",
+    paymentStatus: o.paymentStatus === "paid" ? "paid" : "unpaid",
+    transferLast5: o.transferLast5 ?? "",
+    lineId: o.lineId ?? "",
   };
 }

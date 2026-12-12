@@ -6,6 +6,8 @@ import CustomColorPicker from "@/components/custom-color-picker";
 
 type Variant = {
   name: string;
+  customBaseUrl?: string;
+  customParts?: import("@/lib/custom-colors").CustomPart[];
   color: string;
   stock: number;
   imageUrl: string;

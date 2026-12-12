@@ -42,14 +42,26 @@ function imageIdsOf(p: {
   imageUrl?: string | null;
   description?: string | null;
   gallery?: string[] | null;
-  variants?: { imageUrl?: string | null; gallery?: string[] | null }[] | null;
+  variants?:
+    | {
+        imageUrl?: string | null;
+        gallery?: string[] | null;
+        customBaseUrl?: string | null;
+        customParts?: { maskUrl?: string | null }[] | null;
+      }[]
+    | null;
   customizer?: { baseImageUrl?: string | null; maskImageUrl?: string | null } | null;
 }) {
   const ids = uploadedImageIdsIn(p.description);
   const urls = [
     p.imageUrl,
     ...(p.gallery ?? []),
-    ...(p.variants ?? []).flatMap((v) => [v.imageUrl, ...(v.gallery ?? [])]),
+    ...(p.variants ?? []).flatMap((v) => [
+      v.imageUrl,
+      ...(v.gallery ?? []),
+      v.customBaseUrl,
+      ...(v.customParts ?? []).map((part) => part.maskUrl),
+    ]),
     p.customizer?.baseImageUrl,
     p.customizer?.maskImageUrl,
   ];
@@ -72,6 +84,8 @@ async function removeUnusedImages(ids: Iterable<string>) {
         { description: { $regex: url } },
         { "variants.imageUrl": url },
         { "variants.gallery": url },
+        { "variants.customBaseUrl": url },
+        { "variants.customParts.maskUrl": url },
         { "customizer.baseImageUrl": url },
         { "customizer.maskImageUrl": url },
       ],
@@ -111,6 +125,14 @@ export async function saveProduct(
   const { variants, error: variantError } = readVariants(formData);
   const variantType = variantTypeOf({ variantType: String(formData.get("variantType") ?? "") });
   const longLeadTime = formData.get("longLeadTime") === "on";
+  const colorCustom = {
+    enabled: formData.get("colorCustomEnabled") === "on",
+    twoToneSurcharge: readInt(formData, "twoToneSurcharge") ?? 0,
+    orderable: formData.get("colorCustomOrderable") === "on",
+  };
+  if (colorCustom.twoToneSurcharge < 0 || colorCustom.twoToneSurcharge > MAX_PRICE) {
+    return { ok: false, message: "雙色加價要是 0 以上的整數。" };
+  }
   // 有分顏色時，總庫存自動用各顏色加總
   const stock = variants.length > 0 ? variants.reduce((sum, v) => sum + v.stock, 0) : readInt(formData, "stock");
   const sortOrder = readInt(formData, "sortOrder") ?? 0;
@@ -179,6 +201,7 @@ export async function saveProduct(
     variants,
     variantType,
     longLeadTime,
+    colorCustom,
     gallery,
     customizer,
     imageUrl,

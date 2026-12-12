@@ -12,6 +12,11 @@ const orderItemSchema = new Schema(
     imageUrl: { type: String, default: "" },
     price: { type: Number, required: true, min: 0 },
     quantity: { type: Number, required: true, min: 1 },
+    // 這項商品的客製化備註（人工訂單用，例如照片內容、刻字）
+    note: { type: String, trim: true, default: "" },
+    // 客製配色（顯示用文字，例如「主體：鵝黃／繩子：淺紫」）和每件的加價（已含在 price 裡）
+    options: { type: String, default: "" },
+    optionsSurcharge: { type: Number, min: 0, default: 0 },
   },
   { _id: false },
 );
@@ -25,20 +30,34 @@ const statusChangeSchema = new Schema(
   { _id: false },
 );
 
-// 官網訂單：目前只有貨到付款
+// 官網訂單：付款方式是銀行轉帳或到店付款（早期的訂單是貨到付款 cod）
 const orderSchema = new Schema(
   {
     // 訂單流水號（10 碼），例如 2610230001
     orderNo: { type: String, required: true, unique: true },
-    userId: { type: Schema.Types.ObjectId, required: true, index: true },
-    email: { type: String, required: true },
+    // 人工訂單（後台幫親友建立）可以沒有會員帳號和 Email
+    userId: { type: Schema.Types.ObjectId, index: true },
+    email: { type: String, default: "" },
+    // website = 會員在官網下單、manual = 管理者在後台建立的人工訂單
+    source: { type: String, enum: ["website", "manual"], default: "website" },
+    // 人工訂單可以選擇不扣庫存；取消訂單時只有扣過庫存的才補回去
+    stockDeducted: { type: Boolean, default: true },
+    // 建立人工訂單的管理者
+    createdBy: { type: String },
+    // 人工訂單的 LINE ID（選填）
+    lineId: { type: String, trim: true, default: "" },
     items: { type: [orderItemSchema], required: true },
     subtotal: { type: Number, required: true },
     shippingFee: { type: Number, required: true, default: 0 },
     total: { type: Number, required: true },
-    paymentMethod: { type: String, default: "cod" },
+    paymentMethod: { type: String, default: "transfer" },
+    // 付款狀態：unpaid 待付款、paid 已付款（管理者確認收款後改）
+    paymentStatus: { type: String, enum: ["unpaid", "paid"], default: "unpaid" },
+    // 會員回報的轉帳帳號末五碼
+    transferLast5: { type: String, default: "" },
+    paidAt: { type: Date },
     delivery: {
-      method: { type: String, enum: ["home", "cvs"], required: true },
+      method: { type: String, enum: ["home", "cvs", "pickup"], required: true },
       recipientName: { type: String, required: true, trim: true },
       phone: { type: String, required: true, trim: true },
       // 宅配用
@@ -46,6 +65,10 @@ const orderSchema = new Schema(
       // 超商取貨用
       cvsBrand: { type: String, default: "" },
       cvsStore: { type: String, trim: true, default: "" },
+      // 希望到貨日期 YYYY-MM-DD（選填，實際依物流狀況）
+      preferredDate: { type: String, default: "" },
+      // 希望到貨時段（只有宅配）：morning 13 點前、afternoon 14～18 點，空字串 = 不指定
+      preferredTime: { type: String, default: "" },
     },
     note: { type: String, trim: true, default: "" },
     status: { type: String, enum: ORDER_STATUSES.map((s) => s.value), default: "pending", index: true },

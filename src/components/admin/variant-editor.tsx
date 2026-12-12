@@ -17,6 +17,7 @@ import {
 } from "@/lib/product-options";
 import { uploadProductImage } from "@/lib/upload-image";
 import GalleryEditor from "@/components/admin/gallery-editor";
+import CustomPartsEditor from "@/components/admin/custom-parts-editor";
 
 const inputClass =
   "rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink outline-none transition-colors focus:border-brand";
@@ -33,6 +34,8 @@ const toRow = (v: ProductVariant): Row => ({
   size: v.size ?? "",
   weight: v.weight ?? "",
   specs: v.specs ?? "",
+  customBaseUrl: v.customBaseUrl ?? "",
+  customParts: v.customParts ?? [],
   key: `v${nextKey++}`,
 });
 
@@ -42,12 +45,15 @@ export default function VariantEditor({
   name,
   initial,
   type = "color",
+  colorCustom = false,
   onChange,
 }: {
   name: string;
   initial: ProductVariant[];
   // style = 款式：不顯示色票，前台用名稱和照片選
   type?: VariantType;
+  // 產品有開「客製配色」時，每個款式多一區設定換色部位
+  colorCustom?: boolean;
   // 選項變動時通知表單（用來顯示總庫存）
   onChange?: (variants: ProductVariant[]) => void;
 }) {
@@ -71,7 +77,7 @@ export default function VariantEditor({
   function add() {
     setRows((prev) => [
       ...prev,
-      toRow({ name: "", color: DEFAULT_COLORS[prev.length % DEFAULT_COLORS.length], stock: 0, imageUrl: "", gallery: [], size: "", weight: "", specs: "" }),
+      toRow({ name: "", color: DEFAULT_COLORS[prev.length % DEFAULT_COLORS.length], stock: 0, imageUrl: "", gallery: [], size: "", weight: "", specs: "", customBaseUrl: "", customParts: [] }),
     ]);
   }
 
@@ -103,7 +109,7 @@ export default function VariantEditor({
   }
 
   const payload = JSON.stringify(
-    rows.map(({ name, color, stock, imageUrl, gallery, size, weight, specs }) => ({
+    rows.map(({ name, color, stock, imageUrl, gallery, size, weight, specs, customBaseUrl, customParts }) => ({
       name,
       color,
       stock,
@@ -112,6 +118,8 @@ export default function VariantEditor({
       size,
       weight,
       specs,
+      customBaseUrl,
+      customParts,
     })),
   );
 
@@ -262,6 +270,17 @@ export default function VariantEditor({
                 />
                 <span className="text-[11px] text-ink/40">一行一項，產品頁會照著換行顯示</span>
               </label>
+            </div>
+          )}
+          {isStyle && colorCustom && (
+            <div className="basis-full border-t border-line/70 pt-2.5">
+              <p className="mb-2 text-xs font-medium text-ink/70">客製配色</p>
+              <CustomPartsEditor
+                baseUrl={r.customBaseUrl || r.imageUrl}
+                customBaseUrl={r.customBaseUrl}
+                parts={r.customParts}
+                onChange={(values) => patch(r.key, values)}
+              />
             </div>
           )}
           {isStyle && (

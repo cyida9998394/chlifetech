@@ -50,6 +50,8 @@ export type ProductFormValues = {
   variants: ProductVariant[];
   variantType?: VariantType;
   longLeadTime?: boolean;
+  // 客製配色：開關和雙色加價
+  colorCustom?: { enabled: boolean; twoToneSurcharge: number; orderable: boolean };
   gallery: string[];
   customizer?: ProductCustomizer;
   imageUrl: string;
@@ -72,6 +74,7 @@ export default function ProductForm({ initial }: { initial?: ProductFormValues }
   const variantStock = variants.reduce((sum, v) => sum + v.stock, 0);
   const [variantType, setVariantType] = useState<VariantType>(variantTypeOf({ variantType: initial?.variantType }));
   const variantLabel = variantTypeLabel(variantType);
+  const [colorCustomOn, setColorCustomOn] = useState(initial?.colorCustom?.enabled ?? false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
@@ -149,9 +152,21 @@ export default function ProductForm({ initial }: { initial?: ProductFormValues }
           // 有分顏色時沒有「庫存」欄位，各顏色的庫存在 variants 裡
           stock: Number(text("stock")) || 0,
           imageUrl: isValidImageUrl(text("imageUrl")) ? text("imageUrl") : "",
-          variants: previewVariants.filter((v) => v.name).map((v) => ({ ...v, gallery: v.gallery ?? [], size: v.size ?? "", weight: v.weight ?? "", specs: v.specs ?? "" })),
+          variants: previewVariants.filter((v) => v.name).map((v) => ({
+              ...v,
+              gallery: v.gallery ?? [],
+              size: v.size ?? "",
+              weight: v.weight ?? "",
+              specs: v.specs ?? "",
+              customBaseUrl: v.customBaseUrl ?? "",
+              customParts: v.customParts ?? [],
+            })),
           variantType,
           longLeadTime: fd.get("longLeadTime") === "on",
+          colorCustom:
+            fd.get("colorCustomEnabled") === "on"
+              ? { twoToneSurcharge: Number(text("twoToneSurcharge")) || 0, orderable: fd.get("colorCustomOrderable") === "on" }
+              : null,
           customizer: customizerOn && base && mask ? { baseUrl: base, maskUrl: mask } : null,
           shopeeUrl: shopee.startsWith("https://") ? shopee : null,
           purchaseMode: mode,
@@ -287,7 +302,65 @@ export default function ProductForm({ initial }: { initial?: ProductFormValues }
               </button>
             ))}
           </div>
-          <VariantEditor name="variants" initial={initial?.variants ?? []} type={variantType} onChange={setVariants} />
+          <VariantEditor
+            name="variants"
+            initial={initial?.variants ?? []}
+            type={variantType}
+            colorCustom={colorCustomOn && variantType === "style"}
+            onChange={setVariants}
+          />
+        </div>
+        <div className={`${labelClass} border-t border-line pt-5`}>
+          <span>客製配色</span>
+          <label className="flex items-start gap-2 text-sm font-normal text-ink">
+            <input
+              type="checkbox"
+              name="colorCustomEnabled"
+              checked={colorCustomOn}
+              onChange={(e) => setColorCustomOn(e.target.checked)}
+              className="mt-0.5 accent-brand-navy"
+            />
+            <span>
+              開放客人選配色
+              <span className={`${hintClass} block`}>
+                要先選「分款式」，每個款式下面會多一區設定換色部位（主體、邊框、繩子⋯）和遮罩
+              </span>
+            </span>
+          </label>
+          {colorCustomOn && (
+            <label className="flex flex-wrap items-center gap-2 text-sm font-normal text-ink/70">
+              雙色加價 NT$
+              <input
+                name="twoToneSurcharge"
+                type="number"
+                min={0}
+                max={MAX_PRICE}
+                step={1}
+                defaultValue={initial?.colorCustom?.twoToneSurcharge ?? 0}
+                className={`${inputClass} w-28`}
+              />
+              <span className={hintClass}>客人把兩個線材部位配成不同顏色時，每件加收這個金額；0 = 不加價</span>
+            </label>
+          )}
+          {colorCustomOn && (
+            <label className="flex items-start gap-2 text-sm font-normal text-ink">
+              <input
+                type="checkbox"
+                name="colorCustomOrderable"
+                defaultChecked={initial?.colorCustom?.orderable ?? false}
+                className="mt-0.5 accent-brand-navy"
+              />
+              <span>
+                開放客製款下單
+                <span className={`${hintClass} block`}>
+                  沒勾的話，客人還是可以到客製配色頁選顏色、看預覽，但不能加入購物車（例如綠界還沒串好）
+                </span>
+              </span>
+            </label>
+          )}
+          {colorCustomOn && variantType !== "style" && (
+            <p className="text-xs font-normal text-amber-700">客製配色只能用在「分款式」的商品，請在上面選「分款式」。</p>
+          )}
         </div>
         <div className={`${labelClass} border-t border-line pt-5`}>
           <span>客製化顏色預覽</span>

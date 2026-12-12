@@ -7,6 +7,7 @@ import { ORDER_STATUSES } from "@/lib/order-options";
 import OrderCard, { toOrderView } from "@/components/order-card";
 import OrderControls from "@/components/admin/order-controls";
 import ShippingSettingsForm from "@/components/admin/shipping-settings-form";
+import { taipeiDate } from "@/lib/order-report";
 import { PageTitle } from "@/components/admin/ui";
 
 function escapeRegex(text: string) {
@@ -31,7 +32,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
   if (status) filter.status = status;
   if (q) {
     const re = new RegExp(escapeRegex(q), "i");
-    filter.$or = [{ orderNo: re }, { email: re }, { "delivery.recipientName": re }, { "delivery.phone": re }];
+    filter.$or = [{ orderNo: re }, { email: re }, { "delivery.recipientName": re }, { "delivery.phone": re }, { lineId: re }];
   }
 
   await connectDB();
@@ -40,16 +41,73 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
     OrderModel.aggregate<{ _id: string; count: number }>([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
     getShippingSettings(),
   ]);
+  // 匯出報表預設：這個月 1 號到今天（台灣時間）
+  const today = taipeiDate(new Date());
+  const monthStart = `${today.slice(0, 8)}01`;
   const countOf = (s: string) => counts.find((c) => c._id === s)?.count ?? 0;
   const total = counts.reduce((sum, c) => sum + c.count, 0);
 
   return (
     <>
-      <PageTitle title="訂單管理" desc={`官網訂單（貨到付款），目前 ${countOf("pending")} 筆待出貨。`} />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <PageTitle title="訂單管理" desc={`目前 ${countOf("pending")} 筆待出貨；銀行轉帳的訂單請確認收款後再出貨。`} />
+        <Link
+          href="/admin/orders/new"
+          className="rounded-full bg-brand-navy px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-navy/85"
+        >
+          ＋ 新增人工訂單
+        </Link>
+      </div>
 
       <section className="mb-6 rounded-2xl border border-line bg-white p-6">
         <p className="mb-4 text-sm font-bold text-ink">運費設定</p>
         <ShippingSettingsForm initial={shipping} />
+      </section>
+
+      <section className="mb-6 rounded-2xl border border-line bg-white p-6">
+        <p className="text-sm font-bold text-ink">匯出報表</p>
+        <p className="mt-1 mb-4 text-xs text-ink/50">
+          下載 CSV 檔給會計師對帳，Excel 可以直接開啟。只包含對帳需要的資料，不含電話、Email、地址；最後一列是合計（不含已取消）。
+        </p>
+        <form action="/admin/orders/export" method="get" className="flex flex-wrap items-end gap-4">
+          <label className="flex flex-col gap-1 text-xs font-medium text-ink/70">
+            開始日期
+            <input type="date" name="from" required defaultValue={monthStart} className="rounded-lg border border-line px-3 py-2 text-sm outline-none focus:border-brand" />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-ink/70">
+            結束日期
+            <input type="date" name="to" required defaultValue={today} className="rounded-lg border border-line px-3 py-2 text-sm outline-none focus:border-brand" />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-ink/70">
+            日期依據
+            <select name="by" defaultValue="created" className="rounded-lg border border-line bg-white px-3 py-2 text-sm outline-none focus:border-brand">
+              <option value="created">下單日期</option>
+              <option value="paid">付款日期（只含已付款）</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-2 pb-2 text-sm text-ink/70">
+            <input type="checkbox" name="cancelled" value="1" className="accent-brand-navy" />
+            包含已取消的訂單
+          </label>
+          <div className="flex gap-2 pb-0.5">
+            <button
+              type="submit"
+              name="type"
+              value="orders"
+              className="rounded-full bg-brand-navy px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-navy/85"
+            >
+              下載訂單總表
+            </button>
+            <button
+              type="submit"
+              name="type"
+              value="items"
+              className="rounded-full border border-brand-navy px-4 py-2 text-sm font-medium text-brand-navy transition-colors hover:bg-brand-navy hover:text-white"
+            >
+              下載商品明細
+            </button>
+          </div>
+        </form>
       </section>
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -71,7 +129,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
           <input
             name="q"
             defaultValue={q}
-            placeholder="搜尋訂單編號、姓名、電話、Email"
+            placeholder="搜尋訂單編號、姓名、電話、Email、LINE"
             className="w-64 rounded-full border border-line bg-white px-4 py-2 text-sm outline-none focus:border-ink"
           />
           <button className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-ink/85">搜尋</button>
@@ -87,14 +145,35 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
             return (
               <div key={view.id}>
                 <p className="mb-1.5 text-xs text-ink/50">
-                  會員：
-                  <Link href={`/admin/users/${o.userId}`} className="hover:underline">
-                    {o.email}
-                  </Link>
+                  {o.source === "manual" ? (
+                    <>
+                      <span className="mr-2 rounded-full bg-brand-soft px-2 py-0.5 font-medium text-brand-navy">人工訂單</span>
+                      {o.createdBy ? `由 ${o.createdBy} 建立` : ""}
+                      {o.email ? `・${o.email}` : ""}
+                      {o.stockDeducted === false ? "・未扣庫存" : ""}
+                    </>
+                  ) : (
+                    <>
+                      會員：
+                      <Link href={`/admin/users/${o.userId}`} className="hover:underline">
+                        {o.email}
+                      </Link>
+                    </>
+                  )}
                 </p>
                 <OrderCard
                   order={view}
-                  actions={<OrderControls orderId={view.id} status={view.status} trackingNo={view.trackingNo} />}
+                  actions={
+                    <OrderControls
+                      orderId={view.id}
+                      status={view.status}
+                      trackingNo={view.trackingNo}
+                      paymentMethod={view.paymentMethod}
+                      paymentStatus={view.paymentStatus}
+                      hasEmail={Boolean(o.email)}
+                      orderNo={view.orderNo}
+                    />
+                  }
                 />
               </div>
             );

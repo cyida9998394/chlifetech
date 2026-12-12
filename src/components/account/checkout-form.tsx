@@ -6,17 +6,21 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { placeOrder } from "@/app/order-actions";
 import DeliveryOptions from "@/components/delivery-options";
+import AddressFields from "@/components/address-fields";
+import { BANK_ACCOUNT } from "@/lib/company";
 import type { CartLine } from "@/lib/cart";
 import type { DeliveryMethod } from "@/lib/delivery";
 import {
   CVS_BRANDS,
-  MAX_ADDRESS,
   MAX_ORDER_NOTE,
   MAX_RECIPIENT_NAME,
   MAX_STORE,
-  PAYMENT_LABEL,
+  PREFERRED_DATE_NOTICE,
+  PREFERRED_TIMES,
   isValidPhone,
+  paymentMethodsFor,
   shippingFee,
+  type PaymentMethod,
   type ShippingInfo,
   type ShippingSettings,
 } from "@/lib/order-options";
@@ -25,18 +29,21 @@ const inputClass =
   "rounded-xl border border-line bg-white px-4 py-2.5 text-ink outline-none transition-colors focus:border-brand";
 const labelClass = "flex flex-col gap-1.5 text-sm font-medium text-ink/80";
 
-// 結帳：配送方式、收件資料、貨到付款
+// 結帳：配送方式、收件資料、付款方式（前台只有銀行轉帳；門市自取和到店付款只在後台的人工訂單）
 export default function CheckoutForm({
   lines,
   shipping,
   saved,
   defaultDelivery,
+  preferredRange,
 }: {
   lines: CartLine[];
   shipping: ShippingSettings;
   // 會員資料裡的預設收件資料
   saved: ShippingInfo;
   defaultDelivery: DeliveryMethod;
+  // 希望到貨日期可以選的範圍（伺服器算好的台灣日期）
+  preferredRange: { min: string; max: string };
 }) {
   const router = useRouter();
   const [method, setMethod] = useState<DeliveryMethod>(defaultDelivery);
@@ -47,6 +54,12 @@ export default function CheckoutForm({
   const [cvsStore, setCvsStore] = useState(saved.cvsStore);
   const [saveAsDefault, setSaveAsDefault] = useState(true);
   const [note, setNote] = useState("");
+  const [preferredDate, setPreferredDate] = useState("");
+  const [preferredTime, setPreferredTime] = useState("");
+  const [paymentChoice, setPaymentChoice] = useState<PaymentMethod>("transfer");
+  // 換配送方式時，原本選的付款方式不能用就改回銀行轉帳
+  const payments = paymentMethodsFor(method);
+  const paymentMethod = payments.some((p) => p.value === paymentChoice) ? paymentChoice : "transfer";
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -60,7 +73,19 @@ export default function CheckoutForm({
     setSubmitting(true);
     setError("");
     try {
-      const res = await placeOrder({ method, recipientName, phone, address, cvsBrand, cvsStore, note, saveAsDefault });
+      const res = await placeOrder({
+        method,
+        recipientName,
+        phone,
+        address,
+        cvsBrand,
+        cvsStore,
+        note,
+        paymentMethod,
+        preferredDate,
+        preferredTime: method === "home" ? preferredTime : "",
+        saveAsDefault,
+      });
       if (res.ok && res.orderNo) {
         window.dispatchEvent(new CustomEvent("cart:updated", { detail: 0 }));
         router.push(`/account/orders?placed=${encodeURIComponent(res.orderNo)}`);
@@ -90,7 +115,7 @@ export default function CheckoutForm({
                 onChange={(e) => setRecipientName(e.target.value)}
                 className={inputClass}
               />
-              {method === "cvs" && <span className="text-xs font-normal text-ink/50">取貨時要出示證件，請填真實姓名</span>}
+              {method !== "home" && <span className="text-xs font-normal text-ink/50">取貨時要核對身分，請填真實姓名</span>}
             </label>
             <label className={labelClass}>
               聯絡電話
@@ -109,18 +134,13 @@ export default function CheckoutForm({
           </div>
 
           {method === "home" ? (
-            <label className={labelClass}>
-              收件地址
-              <input
-                required
-                maxLength={MAX_ADDRESS}
-                autoComplete="street-address"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="縣市、區、路名、號、樓層"
-                className={inputClass}
-              />
-            </label>
+            <AddressFields
+              required
+              defaultValue={address}
+              onChange={setAddress}
+              inputClass={inputClass}
+              labelClass={labelClass}
+            />
           ) : (
             <div className="grid gap-4 sm:grid-cols-[160px_1fr]">
               <label className={labelClass}>
@@ -147,6 +167,48 @@ export default function CheckoutForm({
             </div>
           )}
 
+          <div className="flex flex-col gap-1.5">
+            <div className="flex flex-wrap items-end gap-4">
+              <div className={labelClass}>
+                <label htmlFor="preferred-date">希望到貨日期（選填）</label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    id="preferred-date"
+                    type="date"
+                    min={preferredRange.min}
+                    max={preferredRange.max}
+                    value={preferredDate}
+                    onChange={(e) => setPreferredDate(e.target.value)}
+                    className={`${inputClass} w-48`}
+                  />
+                  {preferredDate && (
+                    <button
+                      type="button"
+                      onClick={() => setPreferredDate("")}
+                      className="text-xs font-normal text-ink/50 underline underline-offset-4 hover:text-ink"
+                    >
+                      不指定
+                    </button>
+                  )}
+                </div>
+              </div>
+              {/* 到貨時段只有宅配可以指定，超商取貨是自己去門市拿 */}
+              {method === "home" && (
+                <label className={labelClass}>
+                  希望到貨時段（選填）
+                  <select value={preferredTime} onChange={(e) => setPreferredTime(e.target.value)} className={`${inputClass} w-40`}>
+                    {PREFERRED_TIMES.map((t) => (
+                      <option key={t.value} value={t.value}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+            <span className="text-xs font-normal text-amber-700">※ {PREFERRED_DATE_NOTICE}</span>
+          </div>
+
           <label className="flex items-center gap-2 text-sm text-ink/70">
             <input
               type="checkbox"
@@ -171,13 +233,38 @@ export default function CheckoutForm({
         </section>
 
         <section className="rounded-2xl border border-line bg-white p-6 sm:p-8">
-          <p className="text-sm font-medium text-ink/80">付款方式</p>
-          <p className="mt-2 inline-flex items-center gap-2 rounded-full border border-brand-navy bg-brand-soft px-4 py-2 text-sm text-brand-navy">
-            {PAYMENT_LABEL}
-          </p>
-          <p className="mt-2 text-xs text-ink/50">
-            {method === "cvs" ? "到門市取貨時付款。" : "收到商品時付款給物流人員。"}
-          </p>
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium text-ink/80">付款方式</legend>
+            <div className="flex flex-wrap gap-2">
+              {payments.map((p) => (
+                <label
+                  key={p.value}
+                  className={`flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand ${
+                    paymentMethod === p.value
+                      ? "border-brand-navy bg-brand-soft text-brand-navy"
+                      : "border-line bg-white text-ink/70 hover:border-ink/30"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value={p.value}
+                    checked={paymentMethod === p.value}
+                    onChange={() => setPaymentChoice(p.value)}
+                    className="accent-brand-navy"
+                  />
+                  {p.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {paymentMethod === "transfer" ? (
+            <p className="mt-3 text-xs leading-relaxed text-ink/55">
+              送出訂單後會顯示匯款帳號，請在 {BANK_ACCOUNT.payWithinDays} 天內完成轉帳，並到「我的訂單」回報帳號末五碼；我們確認收款後就會出貨。
+            </p>
+          ) : (
+            <p className="mt-3 text-xs text-ink/55">到門市取貨時現場付款。</p>
+          )}
         </section>
       </div>
 
@@ -194,6 +281,7 @@ export default function CheckoutForm({
                 <span className="block text-xs text-ink/50">
                   {l.customColor ? `自訂 ${l.customColor.toUpperCase()}・` : l.variantName ? `${l.variantName}・` : ""}× {l.quantity}
                 </span>
+                {l.options && <span className="block text-xs text-ink/50">配色：{l.options}</span>}
               </span>
               <span className="text-sm tabular-nums text-ink">NT${(l.price * l.quantity).toLocaleString()}</span>
             </li>
@@ -222,7 +310,7 @@ export default function CheckoutForm({
           disabled={submitting || !phoneOk}
           className="rounded-full bg-brand-navy px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-brand-navy/85 disabled:opacity-60"
         >
-          {submitting ? "送出中⋯" : `確認下單（${PAYMENT_LABEL}）`}
+          {submitting ? "送出中⋯" : "確認下單"}
         </button>
         <Link href="/account/cart" className="text-center text-xs text-ink/50 hover:text-ink">
           回購物車修改

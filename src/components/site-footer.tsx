@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Logo from "@/components/logo";
 import { FacebookIcon, YoutubeIcon } from "@/components/icons";
+import { POLICY_PAGES } from "@/lib/company";
 
 // 社群連結：換成官方粉專與 YouTube 頻道的實際網址
 const socialLinks = [
@@ -10,9 +11,10 @@ const socialLinks = [
 
 const footerLinks = [
   { label: "首頁", href: "/" },
-  { label: "關於我們", href: "#about" },
-  { label: "產品選物", href: "#products" },
-  { label: "訂閱我們", href: "#subscribe" },
+  // 加上 / 開頭，在其他頁面點也會回到首頁對應的段落
+  { label: "關於我們", href: "/#about" },
+  { label: "產品選物", href: "/#products" },
+  { label: "訂閱我們", href: "/#subscribe" },
 ];
 
 export default function SiteFooter() {
@@ -45,6 +47,13 @@ export default function SiteFooter() {
               </a>
             ))}
           </div>
+          <nav aria-label="政策與聯絡" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/60">
+            {POLICY_PAGES.map((page) => (
+              <Link key={page.href} href={page.href} className="transition-colors hover:text-white">
+                {page.label}
+              </Link>
+            ))}
+          </nav>
           <p className="text-xs text-white/50">
             © 2026 承禾生活科技 All rights reserved.
           </p>
