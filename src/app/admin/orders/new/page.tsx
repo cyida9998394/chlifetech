@@ -11,7 +11,7 @@ import { getSiteInfo } from "@/lib/site-info";
 export default async function NewManualOrderPage() {
   await requireAdminPage();
   await connectDB();
-  const products = await ProductModel.find({}, { name: 1, productNo: 1, price: 1, stock: 1, variants: 1, variantType: 1, status: 1 })
+  const products = await ProductModel.find({}, { name: 1, productNo: 1, price: 1, stock: 1, variants: 1, variantType: 1, status: 1, colorCustom: 1 })
     .sort({ sortOrder: 1, createdAt: -1 })
     .lean();
 
@@ -22,8 +22,16 @@ export default async function NewManualOrderPage() {
     price: p.price,
     stock: p.stock,
     draft: p.status !== "published",
+    madeToOrder: Boolean(p.colorCustom?.enabled),
     variantLabel: p.variantType === "style" ? "款式" : "顏色",
-    variants: (p.variants ?? []).map((v) => ({ name: v.name, stock: v.stock })),
+    variants: (p.variants ?? []).map((v) => ({
+      name: v.name,
+      stock: v.stock,
+      // 客製商品的換色部位（只要名稱和色盤，後台用文字下拉選單選）
+      parts: p.colorCustom?.enabled
+        ? (v.customParts ?? []).map((part) => ({ label: part.label, palette: part.palette === "cord" ? ("cord" as const) : ("filament" as const) }))
+        : [],
+    })),
   }));
 
   return (

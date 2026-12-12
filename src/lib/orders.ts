@@ -4,13 +4,21 @@ import { ProductModel } from "@/models/product";
 import { CounterModel } from "@/models/counter";
 import { taipeiDateKey } from "@/lib/product-no";
 
-// options：客製配色（有值就是客製款，接單製作，不扣也不補庫存）
-type StockLine = { productId: string | Types.ObjectId; variantName: string; customColor: string; options?: string; quantity: number };
+// options：客製配色（有值就是客製款）；madeToOrder：接單製作（例如人工訂單的客製商品）
+// 這兩種都不扣也不補庫存
+type StockLine = {
+  productId: string | Types.ObjectId;
+  variantName: string;
+  customColor: string;
+  options?: string;
+  madeToOrder?: boolean;
+  quantity: number;
+};
 
 // 扣庫存（或補回庫存，delta 是正數時）。用條件更新，庫存不夠就不會扣，兩個人同時買也不會超賣
 // 自訂顏色：有分顏色的產品是接單訂製，不扣任何顏色；沒分顏色的產品扣總庫存
 async function changeStock(line: StockLine, delta: number) {
-  if (line.options) return true;
+  if (line.options || line.madeToOrder) return true;
   const id = new Types.ObjectId(String(line.productId));
   const product = await ProductModel.findById(id, { variants: 1 }).lean();
   if (!product) return delta > 0; // 產品被刪除了：補回時當作成功，扣的時候當作失敗
@@ -50,6 +58,7 @@ export function stockLineOf(item: {
   variantName?: string | null;
   customColor?: string | null;
   options?: string | null;
+  madeToOrder?: boolean | null;
   quantity: number;
 }): StockLine {
   return {
@@ -57,6 +66,7 @@ export function stockLineOf(item: {
     variantName: item.variantName ?? "",
     customColor: item.customColor ?? "",
     options: item.options ?? "",
+    madeToOrder: item.madeToOrder ?? false,
     quantity: item.quantity,
   };
 }

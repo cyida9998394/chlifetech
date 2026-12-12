@@ -14,6 +14,8 @@ import { MAX_PRICE } from "@/lib/product-options";
 import { taipeiDate, taipeiDayStart } from "@/lib/order-report";
 import { OrderModel } from "@/models/order";
 import { ProductModel } from "@/models/product";
+import { customPartsOf } from "@/lib/cart";
+import { normalizeSelections, selectionsLabel } from "@/lib/custom-colors";
 
 export type ManualOrderInput = {
   customerName: string;
@@ -25,7 +27,15 @@ export type ManualOrderInput = {
   // 下單日期 YYYY-MM-DD（台灣時間），可以補登過去的日期；空白 = 今天
   orderDate: string;
   // note：這項商品的客製化備註（選填）
-  items: { productId: string; variantName: string; quantity: number; price: number; note: string }[];
+  // colors：客製商品的配色（部位 → 顏色名稱，沒選 = 原色）
+  items: {
+    productId: string;
+    variantName: string;
+    quantity: number;
+    price: number;
+    note: string;
+    colors?: Record<string, string>;
+  }[];
   // store = 到店付款、transfer = 銀行轉帳
   paymentMethod: string;
   // 已經收到錢了（例如當面付現）
@@ -105,6 +115,11 @@ export async function createManualOrder(input: ManualOrderInput): Promise<Manual
       return { ok: false, message: `「${product.name}」的單價要是 0 以上的整數。` };
     }
     if (itemNote.length > MAX_ITEM_NOTE) return { ok: false, message: `「${product.name}」的客製化備註最多 ${MAX_ITEM_NOTE} 個字。` };
+    // 客製配色：照這個款式的換色部位檢查（後台下單不受「開放客製款下單」限制）
+    const parts = customPartsOf(product, variantName);
+    const colors = Object.fromEntries(Object.entries(raw?.colors ?? {}).filter(([, c]) => c));
+    const { selections, error: colorError } = normalizeSelections(parts, parts.length > 0 ? colors : {});
+    if (colorError) return { ok: false, message: `「${product.name}」：${colorError}` };
     items.push({
       productId: product._id,
       productNo: product.productNo ?? "",
@@ -115,6 +130,9 @@ export async function createManualOrder(input: ManualOrderInput): Promise<Manual
       price,
       quantity,
       note: itemNote,
+      options: selectionsLabel(selections),
+      // 有開客製配色的商品（例如墨水屏鑰匙圈）在人工訂單都是客製品，接單製作、不扣庫存
+      madeToOrder: Boolean(product.colorCustom?.enabled),
     });
   }
 

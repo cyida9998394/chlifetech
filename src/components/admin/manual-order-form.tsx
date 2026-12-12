@@ -5,6 +5,7 @@ import { useState } from "react";
 import { createManualOrder } from "@/app/admin/orders/manual-actions";
 import Fill from "@/components/fill";
 import { MAX_ITEM_NOTE, MAX_ORDER_NOTE, MAX_RECIPIENT_NAME, isValidPhone } from "@/lib/order-options";
+import { ORIGINAL_COLOR, PALETTES, type PaletteKey } from "@/lib/custom-colors";
 
 export type ManualOrderProduct = {
   id: string;
@@ -14,11 +15,22 @@ export type ManualOrderProduct = {
   stock: number;
   // 還沒上架（草稿）的產品也可以下人工訂單
   draft: boolean;
+  // 客製品（有開客製配色的商品）：接單製作、不扣庫存
+  madeToOrder: boolean;
   variantLabel: string;
-  variants: { name: string; stock: number }[];
+  variants: { name: string; stock: number; parts: { label: string; palette: PaletteKey }[] }[];
 };
 
-type Line = { key: number; productId: string; variantName: string; quantity: number; price: number; note: string };
+// colors：客製配色（部位 → 顏色名稱，空字串 = 原色）
+type Line = {
+  key: number;
+  productId: string;
+  variantName: string;
+  quantity: number;
+  price: number;
+  note: string;
+  colors: Record<string, string>;
+};
 
 const inputClass =
   "rounded-xl border border-line bg-white px-4 py-2.5 text-sm text-ink outline-none transition-colors focus:border-brand";
@@ -42,7 +54,7 @@ export default function ManualOrderForm({
   const [email, setEmail] = useState("");
   const [lineId, setLineId] = useState("");
   const [orderDate, setOrderDate] = useState(today);
-  const [lines, setLines] = useState<Line[]>([{ key: 0, productId: "", variantName: "", quantity: 1, price: 0, note: "" }]);
+  const [lines, setLines] = useState<Line[]>([{ key: 0, productId: "", variantName: "", quantity: 1, price: 0, note: "", colors: {} }]);
   const [paymentMethod, setPaymentMethod] = useState<"store" | "transfer">("store");
   const [paid, setPaid] = useState(false);
   const [deductStock, setDeductStock] = useState(true);
@@ -62,7 +74,7 @@ export default function ManualOrderForm({
   function pickProduct(key: number, productId: string) {
     const p = productOf(productId);
     // 換商品時帶入原價，之後可以改（例如親友價）
-    patch(key, { productId, variantName: p?.variants[0]?.name ?? "", price: p?.price ?? 0 });
+    patch(key, { productId, variantName: p?.variants[0]?.name ?? "", price: p?.price ?? 0, colors: {} });
   }
 
   async function submit(e: React.FormEvent) {
@@ -76,7 +88,7 @@ export default function ManualOrderForm({
         email,
         lineId,
         orderDate,
-        items: lines.filter((l) => l.productId).map(({ productId, variantName, quantity, price, note }) => ({ productId, variantName, quantity, price, note })),
+        items: lines.filter((l) => l.productId).map(({ productId, variantName, quantity, price, note, colors }) => ({ productId, variantName, quantity, price, note, colors })),
         paymentMethod,
         paid,
         deductStock,
@@ -178,7 +190,7 @@ export default function ManualOrderForm({
                 {p && p.variants.length > 0 && (
                   <label className="flex basis-36 flex-col gap-1 text-xs text-ink/60">
                     {p.variantLabel}
-                    <select required value={l.variantName} onChange={(e) => patch(l.key, { variantName: e.target.value })} className={inputClass}>
+                    <select required value={l.variantName} onChange={(e) => patch(l.key, { variantName: e.target.value, colors: {} })} className={inputClass}>
                       {p.variants.map((v) => (
                         <option key={v.name} value={v.name}>
                           {v.name}（庫存 {v.stock}）
@@ -219,6 +231,35 @@ export default function ManualOrderForm({
                 >
                   ✕
                 </button>
+                {/* 客製商品：每個換色部位一個下拉選單 */}
+                {variant && variant.parts.length > 0 && (
+                  <div className="grid basis-full gap-2 rounded-lg border border-brand-navy/15 bg-white p-2.5 sm:grid-cols-3">
+                    <p className="text-xs font-medium text-brand-navy sm:col-span-3">客製配色</p>
+                    {variant.parts.map((part) => {
+                      const palette = PALETTES[part.palette];
+                      return (
+                        <label key={part.label} className="flex flex-col gap-1 text-xs text-ink/60">
+                          {part.label}
+                          <select
+                            value={l.colors[part.label] ?? ""}
+                            onChange={(e) => patch(l.key, { colors: { ...l.colors, [part.label]: e.target.value } })}
+                            className={inputClass}
+                          >
+                            <option value="">{palette.allowOriginal ? ORIGINAL_COLOR : "未指定"}</option>
+                            {palette.colors.map((c) => (
+                              <option key={c.name} value={c.name}>
+                                {c.name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      );
+                    })}
+                    <p className="text-[11px] text-ink/45 sm:col-span-3">
+                      全部維持原色就是原色款；有換顏色的話，{variant.parts.filter((x) => !PALETTES[x.palette].allowOriginal).map((x) => x.label).join("、") || "所有部位"}也要選。
+                    </p>
+                  </div>
+                )}
                 <label className="flex basis-full flex-col gap-1 text-xs text-ink/60">
                   客製化備註（選填）
                   <textarea
@@ -233,8 +274,14 @@ export default function ManualOrderForm({
                 {p && (
                   <p className="basis-full text-xs text-ink/50">
                     原價 NT${p.price.toLocaleString()}
-                    {stock !== null && `・目前庫存 ${stock}`}
-                    {deductStock && stock !== null && l.quantity > stock && <span className="ml-2 text-red-600">庫存不夠</span>}
+                    {p.madeToOrder ? (
+                      <span className="ml-1 font-medium text-brand-navy">・客製品，接單製作、不扣庫存</span>
+                    ) : (
+                      <>
+                        {stock !== null && `・目前庫存 ${stock}`}
+                        {deductStock && stock !== null && l.quantity > stock && <span className="ml-2 text-red-600">庫存不夠</span>}
+                      </>
+                    )}
                   </p>
                 )}
               </div>
@@ -242,7 +289,7 @@ export default function ManualOrderForm({
           })}
           <button
             type="button"
-            onClick={() => setLines((prev) => [...prev, { key: nextKey++, productId: "", variantName: "", quantity: 1, price: 0, note: "" }])}
+            onClick={() => setLines((prev) => [...prev, { key: nextKey++, productId: "", variantName: "", quantity: 1, price: 0, note: "", colors: {} }])}
             className="self-start rounded-full border border-brand-navy px-4 py-1.5 text-xs font-medium text-brand-navy transition-colors hover:bg-brand-navy hover:text-white"
           >
             ＋ 再加一項商品
@@ -283,7 +330,9 @@ export default function ManualOrderForm({
             <input type="checkbox" checked={deductStock} onChange={(e) => setDeductStock(e.target.checked)} className="mt-0.5 accent-brand-navy" />
             <span>
               扣庫存
-              <span className="block text-xs text-ink/50">商品是從網站庫存拿的就勾；另外準備、不想影響網站庫存就取消</span>
+              <span className="block text-xs text-ink/50">
+                商品是從網站庫存拿的就勾；另外準備、不想影響網站庫存就取消。客製品（例如墨水屏鑰匙圈）不管有沒有勾都不扣庫存
+              </span>
             </span>
           </label>
           <label className="flex items-center gap-2 text-sm text-ink">

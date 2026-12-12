@@ -17,6 +17,8 @@ const orderItemSchema = new Schema(
     // 客製配色（顯示用文字，例如「主體：鵝黃／繩子：淺紫」）和每件的加價（已含在 price 裡）
     options: { type: String, default: "" },
     optionsSurcharge: { type: Number, min: 0, default: 0 },
+    // 接單製作（人工訂單裡的客製商品）：不扣也不補庫存
+    madeToOrder: { type: Boolean, default: false },
   },
   { _id: false },
 );
