@@ -16,6 +16,7 @@ export type CartResult = { ok: boolean; message: string; needLogin?: boolean; co
 async function requireMember(): Promise<{ id: string } | CartResult> {
   const me = await getCurrentUser();
   if (!me) return { ok: false, message: "請先登入會員。", needLogin: true };
+  if (me.role === "admin") return { ok: false, message: "管理者帳號不能使用購物車。" };
   return me;
 }
 
