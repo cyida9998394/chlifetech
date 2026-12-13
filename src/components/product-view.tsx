@@ -85,14 +85,17 @@ export default function ProductView({
   return (
     <>
       <div className="mt-6 grid gap-8 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:items-start lg:gap-12">
-        <ProductImages
-          name={product.name}
-          heroUrl={heroUrl}
-          heroAlt={variant ? `${product.name}（${variant.name}）` : product.name}
-          gallery={gallery}
-          customizer={custom}
-          customColor={customColor}
-        />
+        {/* 電腦版左右兩邊都固定在畫面上：比較短的那一邊會停住，捲到底時兩邊一起結束，不會一高一低 */}
+        <div className="md:sticky md:top-28">
+          <ProductImages
+            name={product.name}
+            heroUrl={heroUrl}
+            heroAlt={variant ? `${product.name}（${variant.name}）` : product.name}
+            gallery={gallery}
+            customizer={custom}
+            customColor={customColor}
+          />
+        </div>
 
         {/* 電腦版右邊固定在畫面上，往下看照片時名稱和購買按鈕一直都在 */}
         <div className="m-stagger-children flex flex-col gap-6 md:sticky md:top-28">
