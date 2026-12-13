@@ -8,6 +8,10 @@ import DeleteUserButton from "@/components/admin/delete-user-button";
 import UserEditForm from "@/components/admin/user-edit-form";
 import { PageTitle, formatDate } from "@/components/admin/ui";
 import { cvsBrandLabel } from "@/lib/order-options";
+import { OrderModel } from "@/models/order";
+import OrderCard, { toOrderView } from "@/components/order-card";
+import { EMPTY_SPENDING, getSpendingByUser } from "@/lib/member-spending";
+import Link from "next/link";
 
 export default async function AdminUserDetailPage({ params }: PageProps<"/admin/users/[id]">) {
   const admin = await requireAdminPage();
@@ -17,6 +21,21 @@ export default async function AdminUserDetailPage({ params }: PageProps<"/admin/
   await connectDB();
   const user = await UserModel.findById(id).lean();
   if (!user) notFound();
+  const [orders, spendingMap] = await Promise.all([
+    OrderModel.find({ userId: id }).sort({ createdAt: -1 }).limit(200).lean(),
+    getSpendingByUser([id]),
+  ]);
+  const spending = spendingMap.get(id) ?? EMPTY_SPENDING;
+  const stats = [
+    { label: "累計消費", value: `NT$${spending.total.toLocaleString()}`, strong: true },
+    { label: "訂單數", value: `${spending.orders} 筆`, strong: false },
+    {
+      label: "平均客單價",
+      value: spending.orders > 0 ? `NT$${Math.round(spending.total / spending.orders).toLocaleString()}` : "—",
+      strong: false,
+    },
+    { label: "最近下單", value: spending.lastOrderAt ? formatDate(spending.lastOrderAt) : "—", strong: false },
+  ];
 
   const isSelf = id === admin.id;
 
@@ -72,6 +91,42 @@ export default async function AdminUserDetailPage({ params }: PageProps<"/admin/
           )}
         </div>
       </div>
+
+      {/* 消費紀錄：統計＋所有訂單（累計消費和訂單數不含已取消） */}
+      <section className="mt-8">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h3 className="text-base font-bold text-ink">消費紀錄</h3>
+            <p className="mt-0.5 text-xs text-ink/50">
+              累計消費和訂單數不含已取消的訂單{spending.cancelled > 0 ? `（已取消 ${spending.cancelled} 筆）` : ""}
+            </p>
+          </div>
+          {orders.length > 0 && (
+            <Link href={`/admin/orders?q=${encodeURIComponent(user.email)}`} className="text-sm text-brand-navy underline underline-offset-4">
+              到訂單管理處理這位會員的訂單 →
+            </Link>
+          )}
+        </div>
+        <dl className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {stats.map((item) => (
+            <div key={item.label} className="rounded-2xl border border-line bg-white px-5 py-4">
+              <dt className="text-xs text-ink/50">{item.label}</dt>
+              <dd className={`mt-1 tabular-nums ${item.strong ? "text-xl font-black text-brand-navy" : "text-lg font-bold text-ink"}`}>
+                {item.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        {orders.length === 0 ? (
+          <p className="rounded-2xl border border-line bg-white px-6 py-10 text-center text-sm text-ink/40">這位會員還沒有訂單</p>
+        ) : (
+          <div className="flex flex-col gap-4">
+            {orders.map((o) => (
+              <OrderCard key={o._id.toString()} order={toOrderView(o)} />
+            ))}
+          </div>
+        )}
+      </section>
     </>
   );
 }
