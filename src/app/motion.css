@@ -69,6 +69,24 @@
   50% { transform: translate3d(var(--fx, 6px), var(--fy, -14px), 0); }
 }
 
+/* 很淡的大泡泡：像肥皂泡一樣有一點反光，慢慢往上飄、左右輕晃 */
+.m-bubble {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 22%),
+    radial-gradient(circle at 50% 50%, rgba(230, 238, 247, 0) 55%, rgba(230, 238, 247, 0.28) 72%, rgba(58, 120, 173, 0.1) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  opacity: var(--alpha, 0.5);
+  animation: m-bubble var(--dur, 26s) var(--m-ease-soft) var(--delay, 0s) infinite;
+}
+@keyframes m-bubble {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33% { transform: translate3d(var(--bx, 18px), -36px, 0) scale(1.03); }
+  66% { transform: translate3d(calc(var(--bx, 18px) * -0.6), -64px, 0) scale(0.98); }
+}
+
 /* 柔和漸層緩慢流動：一層比畫面大的漸層，用 transform 慢慢移動（不改 background-position） */
 .m-wash {
   position: absolute;
@@ -85,6 +103,7 @@
 [data-inview="false"].m-loop,
 [data-inview="false"] .m-glow,
 [data-inview="false"] .m-float,
+[data-inview="false"] .m-bubble,
 [data-inview="false"] .m-wash,
 [data-inview="false"] .ft-grid,
 [data-inview="false"] .ft-particle,
@@ -362,6 +381,7 @@
 /* ── 手機：減少動畫複雜度 ───────────────────────────────────────── */
 @media (max-width: 767px) {
   .m-float { display: none; }
+  .m-bubble:nth-of-type(n + 4) { display: none; }
   .m-glow { filter: blur(44px); }
   .m-wash { animation-duration: 40s; }
   .m-spot { display: none; }
@@ -375,7 +395,7 @@
     stroke-dashoffset: 0 !important;
     transition: none !important;
   }
-  .m-glow, .m-float, .m-wash, .m-loop, .m-page, .m-pop, .m-bump, .m-shake, .m-check path,
+  .m-glow, .m-float, .m-bubble, .m-wash, .m-loop, .m-page, .m-pop, .m-bump, .m-shake, .m-check path,
   .m-drawer[data-open] .m-drawer-item {
     animation: none !important;
   }

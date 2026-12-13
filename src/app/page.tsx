@@ -41,6 +41,16 @@ const features = [
   },
 ];
 
+// Hero 的淡淡大泡泡：位置、大小、速度、晃動方向、透明度
+const BUBBLES = [
+  { left: "38%", top: "58%", size: 220, dur: "28s", delay: "0s", bx: "22px", alpha: 0.55 },
+  { left: "6%", top: "62%", size: 140, dur: "24s", delay: "-6s", bx: "-16px", alpha: 0.45 },
+  { left: "58%", top: "8%", size: 260, dur: "34s", delay: "-12s", bx: "18px", alpha: 0.35 },
+  { left: "82%", top: "48%", size: 170, dur: "26s", delay: "-3s", bx: "-20px", alpha: 0.45 },
+  { left: "26%", top: "6%", size: 90, dur: "20s", delay: "-9s", bx: "14px", alpha: 0.5 },
+  { left: "70%", top: "72%", size: 110, dur: "22s", delay: "-15s", bx: "-12px", alpha: 0.4 },
+];
+
 // 產品卡片的圖片區塊：照片、編號、名稱和一句話介紹
 function ProductCardImage({ p }: { p: HomeProduct }) {
   return (
@@ -111,6 +121,25 @@ export default async function Home() {
           />
           <div className="m-glow top-[8%] left-[4%] h-72 w-72 bg-brand-soft" />
           <div className="m-glow right-[10%] bottom-[-10%] h-80 w-80 bg-[#f3e9dc]" style={{ animationDelay: "-4s" }} />
+          {/* 很淡的大泡泡（手機只留前 3 顆） */}
+          {BUBBLES.map((b, i) => (
+            <span
+              key={i}
+              className="m-bubble"
+              style={
+                {
+                  left: b.left,
+                  top: b.top,
+                  width: b.size,
+                  height: b.size,
+                  "--dur": b.dur,
+                  "--delay": b.delay,
+                  "--bx": b.bx,
+                  "--alpha": b.alpha,
+                } as React.CSSProperties
+              }
+            />
+          ))}
           <span className="m-float top-[22%] left-[46%] h-2.5 w-2.5 rounded-full bg-brand/40" style={{ "--dur": "11s" } as React.CSSProperties} />
           <span className="m-float top-[64%] left-[40%] h-4 w-4 rounded-full border border-brand/30" style={{ "--dur": "14s", "--delay": "-3s", "--fx": "-8px" } as React.CSSProperties} />
           <span className="m-float top-[30%] left-[8%] h-1.5 w-1.5 rounded-full bg-ink/25" style={{ "--dur": "9s", "--delay": "-5s" } as React.CSSProperties} />
