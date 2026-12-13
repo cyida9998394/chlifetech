@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { ProductImageModel } from "@/models/product-image";
 import { MAX_IMAGE_BYTES, uploadedImageUrl } from "@/lib/product-images";
+import { compressImage } from "@/lib/image-compress";
 
 // 用檔案開頭的位元組判斷真正的格式，不相信瀏覽器傳來的類型
 function detectImageType(bytes: Uint8Array) {
@@ -36,10 +37,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "只能上傳 JPG、PNG、WebP 或 GIF 圖片。" }, { status: 415 });
   }
 
+  // 先壓縮（大照片縮到最長邊 2000px、轉 WebP），網站讀圖會快很多
+  const compressed = await compressImage(bytes, contentType);
   const image = await ProductImageModel.create({
-    data: Buffer.from(bytes),
-    contentType,
-    size: bytes.length,
+    data: compressed.data,
+    contentType: compressed.contentType,
+    size: compressed.data.length,
     uploadedBy: user.nickname,
   });
 
