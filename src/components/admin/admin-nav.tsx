@@ -1,7 +1,7 @@
 import TabNav from "@/components/tab-nav";
 import AdminSubNav from "@/components/admin/admin-sub-nav";
 
-// 後台架構：總覽／會員管理（會員列表、會員留言、待驗證註冊）／產品管理／訂單管理／電子報訂閱管理／網站資訊
+// 後台架構：總覽／會員管理（會員列表、會員留言、待驗證註冊）／產品管理／訂單管理／採購管理／電子報訂閱管理／網站資訊
 export const MEMBER_SECTION = ["/admin/users", "/admin/messages", "/admin/pending"];
 
 export default function AdminNav({ openMessages, pendingOrders = 0 }: { openMessages: number; pendingOrders?: number }) {
@@ -15,6 +15,7 @@ export default function AdminNav({ openMessages, pendingOrders = 0 }: { openMess
       href: "/admin/orders",
       alert: pendingOrders > 0 ? `${pendingOrders} 筆待出貨訂單` : undefined,
     },
+    { label: "採購管理", href: "/admin/purchases" },
     { label: "電子報訂閱管理", href: "/admin/subscribers" },
     { label: "網站資訊", href: "/admin/site" },
   ];

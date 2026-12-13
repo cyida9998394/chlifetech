@@ -1,4 +1,5 @@
 import "server-only";
+import { toCsv } from "@/lib/csv";
 import { deliveryLabel } from "@/lib/delivery";
 import { orderStatusLabel, paymentMethodLabel, paymentStatusLabel } from "@/lib/order-options";
 
@@ -44,19 +45,6 @@ export function taipeiDayStart(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const d = new Date(`${value}T00:00:00+08:00`);
   return Number.isNaN(d.getTime()) ? null : d;
-}
-
-// CSV 欄位：有逗號、引號、換行就加引號；開頭是 = + - @ 的文字前面加 '，避免在 Excel 被當成公式執行
-function cell(value: string | number) {
-  if (typeof value === "number") return String(value);
-  let text = value;
-  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
-function toCsv(rows: (string | number)[][]) {
-  // 開頭加 BOM，Excel 才會用 UTF-8 讀，中文不會變亂碼
-  return "﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
 }
 
 const sourceLabel = (s?: string | null) => (s === "manual" ? "人工訂單" : "官網");
