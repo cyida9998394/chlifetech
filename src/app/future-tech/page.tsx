@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Reveal from "@/components/reveal";
+import InView from "@/components/motion/in-view";
 import Particles from "@/components/future-tech/particles";
-import MouseParallax from "@/components/future-tech/mouse-parallax";
+import MouseParallax from "@/components/motion/mouse-parallax";
 import Robot from "@/components/future-tech/robot";
 import TechMap from "@/components/future-tech/tech-map";
 import TiltCard from "@/components/future-tech/tilt-card";
@@ -57,7 +57,7 @@ export default async function FutureTechPage({ searchParams }: PageProps<"/futur
     <div className="ft-page overflow-hidden">
       {/* ── 1. 沉浸式首屏 ── */}
       <MouseParallax className="relative isolate">
-        <section className="relative min-h-[min(calc(100vh-5rem),880px)] overflow-hidden">
+        <InView as="section" className="relative min-h-[min(calc(100vh-5rem),880px)] overflow-hidden">
           <div aria-hidden className="absolute inset-0 overflow-hidden">
             <div className="ft-grid" />
             <div className="ft-glow top-[-10%] left-[-10%] h-[420px] w-[420px] bg-[#3a78ad]/40" />
@@ -84,10 +84,10 @@ export default async function FutureTechPage({ searchParams }: PageProps<"/futur
                 從機器人、人工智慧到智慧移動與智慧生活，我們整理科技的發展脈絡，也分享承禾對未來生活的想像。
               </p>
               <div className="ft-rise mt-9 flex flex-wrap gap-4" style={{ "--delay": "1.25s" } as React.CSSProperties}>
-                <a href="#map" className="ft-border-flow rounded-full bg-[#8fd3ff] px-6 py-3 text-sm font-bold text-[#071427] transition-transform hover:-translate-y-0.5">
+                <a href="#map" className="ft-border-flow m-lift m-press rounded-full bg-[#8fd3ff] px-6 py-3 text-sm font-bold text-[#071427]">
                   開始探索 ↓
                 </a>
-                <a href="#articles" className="rounded-full border border-white/25 px-6 py-3 text-sm font-medium text-white transition-colors hover:border-[#8fd3ff] hover:text-[#8fd3ff]">
+                <a href="#articles" className="m-press rounded-full border border-white/25 px-6 py-3 text-sm font-medium text-white transition-colors hover:border-[#8fd3ff] hover:text-[#8fd3ff]">
                   閱讀科技文章
                 </a>
               </div>
@@ -111,30 +111,30 @@ export default async function FutureTechPage({ searchParams }: PageProps<"/futur
               </div>
             </div>
           </div>
-        </section>
+        </InView>
       </MouseParallax>
 
       {/* ── 2. 科技探索地圖 ── */}
-      <section id="map" className="relative scroll-mt-24 px-6 py-24 lg:px-10">
+      <InView as="section" id="map" className="relative scroll-mt-24 px-6 py-24 lg:px-10">
         <div className="mx-auto max-w-5xl">
-          <Reveal>
+          <InView className="m-in">
             <SectionTitle en="TECH MAP" title="科技探索地圖" text="各種科技不是各自發展，而是彼此串連。人工智慧是核心，連結機器人、移動、生活與底層的感測和運算。" />
-          </Reveal>
-          <Reveal delay={150}>
+          </InView>
+          <InView delay={150} className="m-in">
             <TechMap />
-          </Reveal>
+          </InView>
         </div>
-      </section>
+      </InView>
 
       {/* ── 3. 機器人專題 ── */}
-      <section className="relative px-6 py-24 lg:px-10">
+      <InView as="section" className="relative px-6 py-24 lg:px-10">
         <div className="mx-auto max-w-6xl">
-          <Reveal>
+          <InView className="m-in">
             <SectionTitle en="ROBOTICS" title="機器人專題探索" text="機器人有很多種樣子。滑鼠移到卡片上，看看它們各自擅長什麼。" />
-          </Reveal>
+          </InView>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {ROBOT_TOPICS.map((t, i) => (
-              <Reveal key={t.title} delay={i * 80}>
+              <InView key={t.title} delay={i * 80} className="m-in">
                 <TiltCard className="ft-glass h-full rounded-2xl p-6">
                   <p className="text-[11px] font-semibold tracking-[0.3em] text-[#8fd3ff]">{t.en.toUpperCase()}</p>
                   <h3 className="mt-2 text-xl font-bold text-white">{t.title}</h3>
@@ -147,61 +147,61 @@ export default async function FutureTechPage({ searchParams }: PageProps<"/futur
                     ))}
                   </div>
                 </TiltCard>
-              </Reveal>
+              </InView>
             ))}
           </div>
         </div>
-      </section>
+      </InView>
 
       {/* ── 4. 科技發展時間軸 ── */}
-      <section className="relative px-6 py-24 lg:px-10">
-        <Reveal>
+      <InView as="section" className="relative px-6 py-24 lg:px-10">
+        <InView className="m-in">
           <SectionTitle en="TIMELINE" title="科技發展時間軸" text="往下捲動，看看機器人與人工智慧走過的重要時刻。" />
-        </Reveal>
+        </InView>
         <Timeline items={TIMELINE} />
-      </section>
+      </InView>
 
       {/* ── 5. 科技知識文章 ── */}
-      <section id="articles" className="relative scroll-mt-24 px-6 py-24 lg:px-10">
+      <InView as="section" id="articles" className="relative scroll-mt-24 px-6 py-24 lg:px-10">
         <div className="mx-auto max-w-6xl">
-          <Reveal>
+          <InView className="m-in">
             <SectionTitle en="ARTICLES" title="科技知識文章" text="研究室整理的科技知識與觀點，依分類瀏覽或直接搜尋。" />
-          </Reveal>
+          </InView>
           <ArticleList articles={articles} categories={categories} initialCategory={initialCategory} />
         </div>
-      </section>
+      </InView>
 
       {/* ── 6. 承禾的未來探索 ── */}
-      <section className="relative px-6 pt-24 pb-32 lg:px-10">
+      <InView as="section" className="relative px-6 pt-24 pb-32 lg:px-10">
         <div aria-hidden className="ft-glow top-10 left-1/2 h-[300px] w-[600px] -translate-x-1/2 bg-[#3a78ad]/25" />
         <div className="relative mx-auto max-w-5xl">
-          <Reveal>
+          <InView className="m-in">
             <SectionTitle en="OUR EXPLORATION" title="承禾的未來探索" text="科技，讓生活更美好。這些是承禾正在關注與探索的方向。" />
-          </Reveal>
+          </InView>
           <div className="grid gap-5 sm:grid-cols-3">
             {FOCUS.map((f, i) => (
-              <Reveal key={f.title} delay={i * 100}>
+              <InView key={f.title} delay={i * 100} className="m-in">
                 <div className="ft-glass ft-border-flow h-full rounded-2xl p-6">
                   <p className="text-3xl font-black text-[#8fd3ff]/40">0{i + 1}</p>
                   <h3 className="mt-2 text-lg font-bold text-white">{f.title}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-white/65">{f.text}</p>
                 </div>
-              </Reveal>
+              </InView>
             ))}
           </div>
-          <Reveal delay={200}>
+          <InView delay={200} className="m-in">
             <div className="mt-14 text-center">
               <p className="ft-gradient-text text-2xl font-black sm:text-3xl">用科技，走進每一個日常。</p>
               <Link
                 href="/#products"
-                className="mt-6 inline-block rounded-full border border-[#8fd3ff]/50 px-6 py-3 text-sm font-medium text-[#8fd3ff] transition-colors hover:bg-[#8fd3ff] hover:text-[#071427]"
+                className="m-press mt-6 inline-block rounded-full border border-[#8fd3ff]/50 px-6 py-3 text-sm font-medium text-[#8fd3ff] transition-colors hover:bg-[#8fd3ff] hover:text-[#071427]"
               >
                 看看承禾的產品 →
               </Link>
             </div>
-          </Reveal>
+          </InView>
         </div>
-      </section>
+      </InView>
     </div>
   );
 }

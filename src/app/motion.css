@@ -121,6 +121,10 @@
 [data-inview="false"] .ft-particle,
 [data-inview="false"] .ft-glow,
 [data-inview="false"] .ft-flow-line,
+[data-inview="false"] .ft-radar,
+[data-inview="false"] .ft-scan,
+[data-inview="false"] .ft-hover-float,
+[data-inview="false"] .ft-gradient-text,
 [data-inview="false"] .ft-border-flow::before {
   animation-play-state: paused;
 }

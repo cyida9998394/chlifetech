@@ -278,7 +278,7 @@ img {
 .ft-rise {
   opacity: 0;
   transform: translateY(0.6em);
-  animation: ft-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: ft-rise 0.9s var(--m-ease) forwards;
   animation-delay: var(--delay, 0s);
 }
 @keyframes ft-rise {
@@ -321,7 +321,7 @@ img {
 .ft-timeline-card {
   opacity: 0.35;
   transform: translateX(16px);
-  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.7s ease, transform 0.7s var(--m-ease);
 }
 .ft-lit .ft-timeline-card {
   opacity: 1;
@@ -332,7 +332,7 @@ img {
 .ft-stagger {
   opacity: 0;
   transform: translateY(18px);
-  animation: ft-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: ft-rise 0.6s var(--m-ease) forwards;
   animation-delay: calc(var(--i, 0) * 70ms);
 }
 

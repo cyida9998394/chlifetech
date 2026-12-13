@@ -13,7 +13,7 @@ import Parallax from "@/components/parallax";
 import InView from "@/components/motion/in-view";
 import SpotlightArea from "@/components/motion/spotlight";
 import FadeImage from "@/components/motion/fade-image";
-import MouseParallax from "@/components/future-tech/mouse-parallax";
+import MouseParallax from "@/components/motion/mouse-parallax";
 import FutureLabEntry from "@/components/future-lab-entry";
 import ColorDots from "@/components/color-dots";
 import { getHomeProducts, type HomeProduct } from "@/lib/home-products";
