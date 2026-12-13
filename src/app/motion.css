@@ -46,6 +46,18 @@
   transform: none;
 }
 
+/* 子元素依序進場（頁面一打開就播，用在商品頁、會員中心、購物車等內容頁） */
+.m-stagger-children > * {
+  animation: m-rise 0.7s var(--m-ease) both;
+}
+.m-stagger-children > *:nth-child(2) { animation-delay: 70ms; }
+.m-stagger-children > *:nth-child(3) { animation-delay: 140ms; }
+.m-stagger-children > *:nth-child(4) { animation-delay: 210ms; }
+.m-stagger-children > *:nth-child(5) { animation-delay: 280ms; }
+.m-stagger-children > *:nth-child(6) { animation-delay: 350ms; }
+.m-stagger-children > *:nth-child(7) { animation-delay: 420ms; }
+.m-stagger-children > *:nth-child(n + 8) { animation-delay: 490ms; }
+
 /* ── 光暈、漂浮、緩慢流動（持續動畫，加 .m-loop 才會在離開畫面時暫停） ── */
 .m-glow {
   position: absolute;
@@ -213,8 +225,12 @@
 .m-zoom img {
   transition: transform 1.2s var(--m-ease);
 }
-.m-card:hover .m-zoom img {
+.m-card:hover .m-zoom img,
+.m-zoom-hover:hover img {
   transform: scale(1.05);
+}
+.m-zoom-hover img {
+  transition: transform 1.2s var(--m-ease);
 }
 /* 編號、標籤微動畫 */
 .m-tick {
@@ -395,6 +411,7 @@
     stroke-dashoffset: 0 !important;
     transition: none !important;
   }
+  .m-stagger-children > *,
   .m-glow, .m-float, .m-bubble, .m-wash, .m-loop, .m-page, .m-pop, .m-bump, .m-shake, .m-check path,
   .m-drawer[data-open] .m-drawer-item {
     animation: none !important;
@@ -404,7 +421,8 @@
   .m-navlink::after, .m-drawer, .m-img-fade, .m-shine::after, .m-spot {
     transition: none !important;
   }
-  .m-card:hover, .m-lift:hover, .m-feature:hover .m-feature-icon, .m-card:hover .m-zoom img {
+  .m-zoom-hover img { transition: none !important; }
+  .m-card:hover, .m-lift:hover, .m-feature:hover .m-feature-icon, .m-card:hover .m-zoom img, .m-zoom-hover:hover img {
     transform: none !important;
   }
   .m-img-fade { opacity: 1; }

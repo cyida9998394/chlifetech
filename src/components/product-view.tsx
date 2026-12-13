@@ -95,7 +95,7 @@ export default function ProductView({
         />
 
         {/* 電腦版右邊固定在畫面上，往下看照片時名稱和購買按鈕一直都在 */}
-        <div className="flex flex-col gap-6 md:sticky md:top-28">
+        <div className="m-stagger-children flex flex-col gap-6 md:sticky md:top-28">
           <div>
             <div className="flex items-start justify-between gap-3">
               <div>

@@ -31,7 +31,8 @@ const EXTRA_PRESETS = [
   { name: "薰衣草", color: "#b9a7e6" },
 ];
 
-const tileClass = "relative aspect-[4/5] overflow-hidden rounded-2xl bg-gradient-to-br from-slate-100 via-white to-slate-200";
+const tileClass =
+  "m-zoom-hover relative aspect-[4/5] overflow-hidden rounded-2xl bg-gradient-to-br from-slate-100 via-white to-slate-200";
 
 // 產品頁左邊的照片牆：第一張是目前選的顏色（或自訂顏色預覽），後面是更多產品照片
 // 電腦版兩欄排列，手機版左右滑動

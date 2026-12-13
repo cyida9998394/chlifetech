@@ -24,7 +24,7 @@ export default function PolicyPage({
       <div className="relative overflow-hidden border-b border-line bg-white">
         <Image src="/about-bg.webp" alt="" fill priority sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 bg-gradient-to-r from-white/80 via-white/40 to-transparent" />
-        <div className="relative mx-auto max-w-4xl px-6 pt-10 lg:px-10">
+        <div className="m-stagger-children relative mx-auto max-w-4xl px-6 pt-10 lg:px-10">
           <div className="flex items-center gap-3">
             <span className="h-px w-10 bg-ink/30" />
             <p className="text-xs font-medium tracking-[0.3em] text-ink/40">{eyebrow}</p>
@@ -35,7 +35,7 @@ export default function PolicyPage({
           </div>
         </div>
       </div>
-      <div className="mx-auto max-w-4xl px-6 py-10 lg:px-10">
+      <div className="m-stagger-children mx-auto max-w-4xl px-6 py-10 lg:px-10">
         <div className="rounded-2xl border border-line bg-white px-6 py-8 sm:px-10 sm:py-10">
           {children}
           {showUpdatedAt && (

@@ -85,7 +85,7 @@ export default function CartList({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+    <div className="m-stagger-children grid gap-6 lg:grid-cols-[1fr_300px]">
       <ul className="flex flex-col divide-y divide-line rounded-2xl border border-line bg-white">
         {lines.map((l) => {
           const problem = l.available <= 0 ? "目前無法購買" : l.quantity > l.available ? `庫存只剩 ${l.available} 件` : "";

@@ -25,7 +25,7 @@ import {
 } from "@/lib/order-options";
 
 const inputClass =
-  "rounded-xl border border-line bg-white px-4 py-2.5 text-ink outline-none transition-colors focus:border-brand";
+  "m-field rounded-xl border border-line bg-white px-4 py-2.5 text-ink outline-none transition-colors focus:border-brand";
 const labelClass = "flex flex-col gap-1.5 text-sm font-medium text-ink/80";
 
 // 結帳：配送方式、收件資料、付款方式（前台只有銀行轉帳；門市自取和到店付款只在後台的人工訂單）
@@ -101,7 +101,7 @@ export default function CheckoutForm({
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[1fr_340px]">
+    <form onSubmit={submit} className="m-stagger-children grid gap-6 lg:grid-cols-[1fr_340px]">
       <div className="flex flex-col gap-6">
         <section className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-6 sm:p-8">
           <DeliveryOptions value={method} onChange={setMethod} />

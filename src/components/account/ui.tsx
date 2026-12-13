@@ -2,10 +2,10 @@ import Link from "next/link";
 
 // 會員中心共用的樣式與小元件
 export const inputClass =
-  "rounded-xl border border-line bg-white px-4 py-2.5 text-ink outline-none transition-colors focus:border-ink disabled:bg-mist disabled:text-ink/50";
+  "m-field rounded-xl border border-line bg-white px-4 py-2.5 text-ink outline-none transition-colors focus:border-ink disabled:bg-mist disabled:text-ink/50";
 export const labelClass = "flex flex-col gap-1.5 text-sm font-medium text-ink/80";
 export const buttonClass =
-  "w-fit rounded-full bg-ink px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-ink/85 disabled:opacity-60";
+  "m-press w-fit rounded-full bg-ink px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-ink/85 disabled:opacity-60";
 
 export function Card({ children }: { children: React.ReactNode }) {
   return <div className="rounded-2xl border border-line bg-white p-6 sm:p-8">{children}</div>;

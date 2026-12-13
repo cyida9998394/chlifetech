@@ -80,7 +80,7 @@ export default function ColorConfigurator({
   const swatches = [...(allowOriginal ? [{ name: ORIGINAL_COLOR, hex: "" }] : []), ...PALETTES[part.palette].colors];
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-8">
+    <div className="m-stagger-children mx-auto flex max-w-3xl flex-col gap-8">
       {/* 款式 */}
       {styles.length > 1 && (
         <div role="radiogroup" aria-label="選擇款式" className="flex flex-wrap justify-center gap-2">

@@ -27,7 +27,7 @@ export default async function AccountLayout({ children }: LayoutProps<"/account"
         <Image src="/about-bg.webp" alt="" fill priority sizes="100vw" className="object-cover" />
         {/* 左側加一層白色漸層，讓標題文字更清楚 */}
         <div className="absolute inset-0 bg-gradient-to-r from-white/70 via-white/30 to-transparent" />
-        <div className="relative mx-auto max-w-5xl px-6 pt-10 lg:px-10">
+        <div className="m-stagger-children relative mx-auto max-w-5xl px-6 pt-10 lg:px-10">
           <div className="flex items-center gap-3">
             <span className="h-px w-10 bg-ink/30" />
             <p className="text-xs font-medium tracking-[0.3em] text-ink/40">MY ACCOUNT</p>

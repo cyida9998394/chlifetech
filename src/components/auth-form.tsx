@@ -36,10 +36,10 @@ const copy = {
 };
 
 export const inputClass =
-  "rounded-xl border border-line bg-white/90 px-4 py-2.5 text-ink outline-none transition-colors focus:border-ink";
+  "m-field rounded-xl border border-line bg-white/90 px-4 py-2.5 text-ink outline-none transition-colors focus:border-ink";
 export const labelClass = "flex flex-col gap-1.5 text-sm font-medium text-ink/80";
 export const buttonClass =
-  "mt-2 rounded-full bg-ink px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-ink/85 disabled:opacity-60";
+  "m-press m-shine mt-2 rounded-full bg-ink px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-ink/85 disabled:opacity-60";
 
 // 必填欄位的紅色星號，放在欄位名稱後面；表單上方用 RequiredNote 說明
 export function RequiredMark() {

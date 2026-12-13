@@ -33,7 +33,7 @@ export default async function AccountOrdersPage({ searchParams }: PageProps<"/ac
       {orders.length === 0 ? (
         <EmptyState title="目前還沒有訂單" desc="在產品頁加入購物車，到購物車按「前往結帳」就可以下單。" />
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="m-stagger-children flex flex-col gap-4">
           {orders.map((o) => {
             const view = toOrderView(o);
             return (

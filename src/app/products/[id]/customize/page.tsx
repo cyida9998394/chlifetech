@@ -34,7 +34,7 @@ export default async function CustomizePage({ params, searchParams }: PageProps<
         <Link href={`/products/${id}`} className="text-sm text-ink/50 hover:text-ink">
           ← 回商品頁
         </Link>
-        <header className="mt-6 mb-8 text-center">
+        <header className="m-stagger-children mt-6 mb-8 text-center">
           <p className="text-xs font-medium tracking-[0.3em] text-ink/40">CUSTOMIZE</p>
           <h1 className="mt-2 text-2xl font-black text-ink sm:text-3xl">{data.name}</h1>
           <p className="mt-2 text-sm text-ink/55">選款式、選部位，點色塊就能看到配色效果</p>
