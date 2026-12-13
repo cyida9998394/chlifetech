@@ -131,3 +131,224 @@ img {
   font-weight: 500;
   color: #92400e;
 }
+
+/* ================================================================
+   未來科技研究室（/future-tech）：深海軍藍＋冰晶藍光，只用在 .ft-page 裡
+   動畫都用 transform / opacity；手機減少粒子；prefers-reduced-motion 全部停止
+   ================================================================ */
+.ft-page {
+  --ft-bg: #071427;
+  --ft-navy: #0b1d38;
+  --ft-ice: #8fd3ff;
+  --ft-brand: #3a78ad;
+  --ft-glass: rgba(255, 255, 255, 0.06);
+  --ft-line: rgba(143, 211, 255, 0.16);
+  background: var(--ft-bg);
+  color: #e6eef7;
+}
+
+/* 科技網格：慢慢往上流動 */
+.ft-grid {
+  position: absolute;
+  inset: -64px 0 0;
+  background-image:
+    linear-gradient(var(--ft-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ft-line) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 35%, transparent 80%);
+  opacity: 0.55;
+  animation: ft-grid-flow 18s linear infinite;
+}
+@keyframes ft-grid-flow {
+  to { transform: translateY(64px); }
+}
+
+/* 流動粒子 */
+.ft-particle {
+  position: absolute;
+  border-radius: 9999px;
+  background: var(--ft-ice);
+  box-shadow: 0 0 8px 2px rgba(143, 211, 255, 0.55);
+  opacity: 0;
+  animation: ft-float var(--dur, 14s) linear var(--delay, 0s) infinite;
+}
+@keyframes ft-float {
+  0% { transform: translate3d(0, 20px, 0); opacity: 0; }
+  15% { opacity: var(--alpha, 0.7); }
+  85% { opacity: var(--alpha, 0.7); }
+  100% { transform: translate3d(var(--drift, 30px), -220px, 0); opacity: 0; }
+}
+
+/* 漸層文字：顏色緩慢流動 */
+.ft-gradient-text {
+  background: linear-gradient(100deg, #ffffff 0%, #8fd3ff 30%, #3a78ad 50%, #8fd3ff 70%, #ffffff 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ft-gradient-move 9s ease-in-out infinite alternate;
+}
+@keyframes ft-gradient-move {
+  to { background-position: 100% 0; }
+}
+
+/* 光暈呼吸 */
+.ft-glow {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(60px);
+  animation: ft-breathe 7s ease-in-out infinite;
+}
+@keyframes ft-breathe {
+  0%, 100% { opacity: 0.45; transform: scale(1); }
+  50% { opacity: 0.85; transform: scale(1.08); }
+}
+
+/* 玻璃卡片 */
+.ft-glass {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
+  border: 1px solid rgba(143, 211, 255, 0.18);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* 流光邊框：轉動的光沿著邊框跑 */
+@property --ft-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+.ft-border-flow {
+  position: relative;
+  isolation: isolate;
+}
+.ft-border-flow::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from var(--ft-angle), transparent 0deg, rgba(143, 211, 255, 0.9) 40deg, transparent 90deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: ft-spin-angle 6s linear infinite;
+}
+@keyframes ft-spin-angle {
+  to { --ft-angle: 360deg; }
+}
+
+/* 雷達掃描 */
+.ft-radar {
+  background: conic-gradient(from 0deg, rgba(143, 211, 255, 0.35), transparent 70deg, transparent 360deg);
+  animation: ft-rotate 5s linear infinite;
+}
+@keyframes ft-rotate {
+  to { transform: rotate(360deg); }
+}
+
+/* 掃描光線：由上往下掃過 */
+.ft-scan {
+  position: absolute;
+  inset-inline: 0;
+  height: 120px;
+  background: linear-gradient(to bottom, transparent, rgba(143, 211, 255, 0.18), transparent);
+  animation: ft-scan 6s ease-in-out infinite;
+}
+@keyframes ft-scan {
+  0% { transform: translateY(-120px); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(560px); opacity: 0; }
+}
+
+/* 機器人主視覺：輕輕浮動 */
+.ft-hover-float {
+  animation: ft-hover-float 6s ease-in-out infinite;
+}
+@keyframes ft-hover-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+
+/* 文字淡入上升（不改元素的 display，標題逐字的 span 另外加 inline-block） */
+.ft-rise {
+  opacity: 0;
+  transform: translateY(0.6em);
+  animation: ft-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: var(--delay, 0s);
+}
+@keyframes ft-rise {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 科技地圖的連線：虛線流動 */
+.ft-flow-line {
+  stroke-dasharray: 6 10;
+  animation: ft-dash 3s linear infinite;
+}
+@keyframes ft-dash {
+  to { stroke-dashoffset: -32; }
+}
+
+/* 3D 卡片＋滑鼠位置光源（--rx --ry --lx --ly 由 JS 設定） */
+.ft-tilt {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.25s ease-out;
+  will-change: transform;
+}
+.ft-tilt-light {
+  background: radial-gradient(360px circle at var(--lx, 50%) var(--ly, 50%), rgba(143, 211, 255, 0.18), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.ft-tilt:hover .ft-tilt-light {
+  opacity: 1;
+}
+
+/* 時間軸：捲到時點亮 */
+.ft-timeline-dot {
+  transition: background-color 0.6s ease, box-shadow 0.6s ease, transform 0.6s ease;
+}
+.ft-lit .ft-timeline-dot {
+  background-color: #8fd3ff;
+  box-shadow: 0 0 0 6px rgba(143, 211, 255, 0.15), 0 0 24px 4px rgba(143, 211, 255, 0.6);
+  transform: scale(1.15);
+}
+.ft-timeline-card {
+  opacity: 0.35;
+  transform: translateX(16px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ft-lit .ft-timeline-card {
+  opacity: 1;
+  transform: none;
+}
+
+/* 文章卡片交錯進場、分類切換過場 */
+.ft-stagger {
+  opacity: 0;
+  transform: translateY(18px);
+  animation: ft-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+/* 手機：少一點粒子和光暈 */
+@media (max-width: 767px) {
+  .ft-particle:nth-child(n + 13) { display: none; }
+  .ft-glow { filter: blur(40px); }
+}
+
+/* 使用者偏好減少動態：全部停止，直接顯示最終狀態 */
+@media (prefers-reduced-motion: reduce) {
+  .ft-page *,
+  .ft-page *::before,
+  .ft-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .ft-particle { display: none; }
+  .ft-rise, .ft-stagger { opacity: 1; transform: none; }
+  .ft-timeline-card { opacity: 1; transform: none; }
+}

@@ -9,6 +9,7 @@ const navLinks = [
   { label: "關於我們", href: "/#about" },
   { label: "產品選物", href: "/#products" },
   { label: "訂閱我們", href: "/#subscribe" },
+  { label: "未來科技", href: "/future-tech" },
 ];
 
 export default function SiteHeader() {

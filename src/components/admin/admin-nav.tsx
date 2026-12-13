@@ -16,6 +16,7 @@ export default function AdminNav({ openMessages, pendingOrders = 0 }: { openMess
       alert: pendingOrders > 0 ? `${pendingOrders} 筆待出貨訂單` : undefined,
     },
     { label: "採購管理", href: "/admin/purchases" },
+    { label: "科技文章", href: "/admin/articles" },
     { label: "電子報訂閱管理", href: "/admin/subscribers" },
     { label: "網站資訊", href: "/admin/site" },
   ];
