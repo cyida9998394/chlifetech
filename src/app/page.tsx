@@ -10,7 +10,11 @@ import {
 import HandDrawnUnderline from "@/components/hand-drawn-underline";
 import NewsletterForm from "@/components/newsletter-form";
 import Parallax from "@/components/parallax";
-import Reveal from "@/components/reveal";
+import InView from "@/components/motion/in-view";
+import SpotlightArea from "@/components/motion/spotlight";
+import FadeImage from "@/components/motion/fade-image";
+import MouseParallax from "@/components/future-tech/mouse-parallax";
+import FutureLabEntry from "@/components/future-lab-entry";
 import ColorDots from "@/components/color-dots";
 import { getHomeProducts, type HomeProduct } from "@/lib/home-products";
 
@@ -40,11 +44,11 @@ const features = [
 // 產品卡片的圖片區塊：照片、編號、名稱和一句話介紹
 function ProductCardImage({ p }: { p: HomeProduct }) {
   return (
-    <div
-      className={`relative flex aspect-[4/5] flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br p-4 ${p.image}`}
+    <SpotlightArea
+      className={`m-zoom relative flex aspect-[4/5] flex-col justify-between overflow-hidden rounded-2xl bg-gradient-to-br p-4 ${p.image}`}
     >
       {p.photo && (
-        <Image
+        <FadeImage
           src={p.photo}
           alt={p.name}
           fill
@@ -55,7 +59,7 @@ function ProductCardImage({ p }: { p: HomeProduct }) {
         />
       )}
       <div className="relative flex items-start justify-between">
-        <span className="text-xs font-semibold tracking-widest text-white/80 drop-shadow-sm">
+        <span className="m-tick text-xs font-semibold tracking-widest text-white/80 drop-shadow-sm">
           {p.no}
         </span>
         <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-ink shadow-sm transition-transform group-hover:translate-x-0.5">
@@ -74,7 +78,7 @@ function ProductCardImage({ p }: { p: HomeProduct }) {
         </p>
         <p className="mt-1 text-sm text-white/70">{p.desc}</p>
       </div>
-    </div>
+    </SpotlightArea>
   );
 }
 
@@ -83,8 +87,8 @@ export default async function Home() {
 
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden border-b border-line">
+      {/* Hero：保留原本照片，上面疊柔和流動漸層、光暈和漂浮元素；離開畫面時暫停 */}
+      <InView as="section" className="relative overflow-hidden border-b border-line">
         <Parallax speed={0.15}>
           <Image
             src="/hero-banner.webp"
@@ -96,66 +100,91 @@ export default async function Home() {
           />
         </Parallax>
         <div className="absolute inset-y-0 left-0 w-full bg-gradient-to-r from-white/95 via-white/60 to-transparent md:w-3/5" />
-
-        <div className="relative mx-auto grid max-w-7xl gap-10 px-6 py-20 md:grid-cols-2 md:py-28 lg:px-10">
-          <Reveal className="flex flex-col justify-center">
-            <p className="text-xs font-medium tracking-[0.3em] text-ink/50">
-              TECHNOLOGY
-              <br />
-              FOR A BRIGHTER
-              <br />
-              EVERYDAY
-            </p>
-            <h1 className="mt-6 text-4xl font-black leading-tight text-ink sm:text-5xl">
-              科技，
-              <br />
-              讓生活更美好。
-            </h1>
-            <p className="mt-5 text-base text-ink/60">
-              用科技，走進每一個日常。
-            </p>
-            <Link
-              href="#products"
-              className="group mt-8 inline-flex w-fit items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-ink/85"
-            >
-              探索我們的世界
-              <ArrowRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-
-            <div className="mt-16 flex items-center gap-4">
-              <span className="h-px w-10 bg-ink/30" />
-              <p className="text-xs tracking-[0.25em] text-ink/50">
-                SIMPLE · TECH · LOVELY · LIFE
-              </p>
-            </div>
-          </Reveal>
-
-          <div className="relative hidden md:block">
-            <Reveal delay={200} className="absolute -right-28 top-16 -rotate-6">
-              <p className="font-kurewa text-2xl leading-relaxed text-ink/80 lg:text-3xl">
-                讓科技，
-                <br />
-                陪伴每一個美好的日常。
-              </p>
-              <HandDrawnUnderline className="-mt-3 h-6 w-full text-ink/70" />
-            </Reveal>
-          </div>
+        {/* 柔和漸層緩慢流動＋光暈＋漂浮元素（都在照片上方、文字下方） */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div
+            className="m-wash opacity-70"
+            style={{
+              background:
+                "radial-gradient(40% 50% at 30% 40%, rgba(230,238,247,0.75), transparent 70%), radial-gradient(35% 45% at 70% 60%, rgba(250,248,244,0.6), transparent 70%)",
+            }}
+          />
+          <div className="m-glow top-[8%] left-[4%] h-72 w-72 bg-brand-soft" />
+          <div className="m-glow right-[10%] bottom-[-10%] h-80 w-80 bg-[#f3e9dc]" style={{ animationDelay: "-4s" }} />
+          <span className="m-float top-[22%] left-[46%] h-2.5 w-2.5 rounded-full bg-brand/40" style={{ "--dur": "11s" } as React.CSSProperties} />
+          <span className="m-float top-[64%] left-[40%] h-4 w-4 rounded-full border border-brand/30" style={{ "--dur": "14s", "--delay": "-3s", "--fx": "-8px" } as React.CSSProperties} />
+          <span className="m-float top-[30%] left-[8%] h-1.5 w-1.5 rounded-full bg-ink/25" style={{ "--dur": "9s", "--delay": "-5s" } as React.CSSProperties} />
         </div>
-      </section>
+
+        <MouseParallax className="relative">
+          <div className="relative mx-auto grid max-w-7xl gap-10 px-6 py-20 md:grid-cols-2 md:py-28 lg:px-10">
+            {/* 主標題逐行淡入上浮 */}
+            <InView className="m-lines flex flex-col justify-center">
+              <p className="text-xs font-medium tracking-[0.3em] text-ink/50">
+                <span className="m-line block" style={{ "--i": 0 } as React.CSSProperties}>TECHNOLOGY</span>
+                <span className="m-line block" style={{ "--i": 1 } as React.CSSProperties}>FOR A BRIGHTER</span>
+                <span className="m-line block" style={{ "--i": 2 } as React.CSSProperties}>EVERYDAY</span>
+              </p>
+              <h1 className="mt-6 text-4xl font-black leading-tight text-ink sm:text-5xl">
+                <span className="m-line block" style={{ "--i": 3 } as React.CSSProperties}>科技，</span>
+                <span className="m-line block" style={{ "--i": 4 } as React.CSSProperties}>讓生活更美好。</span>
+              </h1>
+              <p className="m-line mt-5 text-base text-ink/60" style={{ "--i": 5 } as React.CSSProperties}>
+                用科技，走進每一個日常。
+              </p>
+              <span className="m-line mt-8 block" style={{ "--i": 6 } as React.CSSProperties}>
+                <Link
+                  href="#products"
+                  className="m-lift m-press m-shine group inline-flex w-fit items-center gap-2 rounded-full bg-ink px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-ink/85"
+                >
+                  探索我們的世界
+                  <ArrowRightIcon className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                </Link>
+              </span>
+
+              <div className="m-line mt-16 flex items-center gap-4" style={{ "--i": 7 } as React.CSSProperties}>
+                <span className="h-px w-10 bg-ink/30" />
+                <p className="text-xs tracking-[0.25em] text-ink/50">
+                  SIMPLE · TECH · LOVELY · LIFE
+                </p>
+              </div>
+            </InView>
+
+            {/* 手寫標語：輕微的滑鼠視差 */}
+            <div className="relative hidden md:block">
+              <div
+                className="absolute -right-28 top-16"
+                style={{ transform: "translate3d(calc(var(--mx) * 10px), calc(var(--my) * 8px), 0)", transition: "transform 0.6s ease-out" }}
+              >
+                <InView delay={700} className="m-in m-from-right -rotate-6">
+                  <p className="font-kurewa text-2xl leading-relaxed text-ink/80 lg:text-3xl">
+                    讓科技，
+                    <br />
+                    陪伴每一個美好的日常。
+                  </p>
+                  <HandDrawnUnderline className="-mt-3 h-6 w-full text-ink/70" />
+                </InView>
+              </div>
+            </div>
+          </div>
+        </MouseParallax>
+      </InView>
 
       {/* Feature strip */}
       <section className="border-b border-line bg-white">
         <div className="mx-auto grid max-w-7xl grid-cols-2 divide-y divide-line px-6 lg:grid-cols-4 lg:divide-x lg:divide-y-0 lg:px-10">
           {features.map(({ icon: Icon, title, desc }, i) => (
-            <Reveal
+            <InView
               key={title}
-              delay={i * 90}
-              className="flex flex-col items-center gap-3 px-4 py-10 text-center"
+              delay={i * 120}
+              className="m-in m-feature flex flex-col items-center gap-3 px-4 py-10 text-center"
             >
-              <Icon className="h-7 w-7 text-ink/80" />
+              <span className="m-feature-icon m-draw inline-flex">
+                <Icon className="h-7 w-7 text-ink/80" />
+              </span>
               <p className="text-sm font-semibold text-ink">{title}</p>
               <p className="text-xs text-ink/50">{desc}</p>
-            </Reveal>
+            </InView>
           ))}
         </div>
       </section>
@@ -163,7 +192,7 @@ export default async function Home() {
       {/* Featured products */}
       <section id="products" className="bg-white py-20">
         <div className="mx-auto max-w-7xl px-6 lg:px-10">
-          <Reveal>
+          <InView className="m-in">
             <p className="text-xs font-medium tracking-[0.3em] text-ink/40">
               FEATURED PRODUCTS
             </p>
@@ -178,25 +207,27 @@ export default async function Home() {
                 查看全部商品 →
               </Link>
             </div>
-          </Reveal>
+          </InView>
 
           <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {products.map((p, i) => (
-              <Reveal key={p.no} delay={i * 100} className="group flex flex-col">
-                {/* 資料庫的產品點圖片會進到產品頁 */}
+              <InView key={p.no} delay={i * 110} className="m-in group flex flex-col">
+                {/* 資料庫的產品點圖片會進到產品頁；Hover 時卡片浮起、柔和陰影、照片放大 */}
                 {p.href ? (
-                  <Link href={p.href} aria-label={`查看「${p.name}」的產品介紹`} className="block rounded-2xl">
+                  <Link href={p.href} aria-label={`查看「${p.name}」的產品介紹`} className="m-card block rounded-2xl">
                     <ProductCardImage p={p} />
                   </Link>
                 ) : (
-                  <ProductCardImage p={p} />
+                  <div className="m-card rounded-2xl">
+                    <ProductCardImage p={p} />
+                  </div>
                 )}
                 <div className="mt-4">
                   <div className="flex flex-wrap gap-2">
                     {p.tags.map((tag) => (
                       <span
                         key={tag}
-                        className="rounded-full border border-ink/50 px-3 py-1 text-xs text-ink"
+                        className="m-tag rounded-full border border-ink/50 px-3 py-1 text-xs text-ink"
                       >
                         {tag}
                       </span>
@@ -219,14 +250,14 @@ export default async function Home() {
                     </a>
                   )}
                 </div>
-              </Reveal>
+              </InView>
             ))}
           </div>
         </div>
       </section>
 
       {/* About */}
-      <section id="about" className="relative overflow-hidden bg-cream py-20">
+      <InView as="section" id="about" className="relative overflow-hidden bg-cream py-20">
         <Parallax speed={0.1}>
           <Image
             src="/about-bg.webp"
@@ -237,25 +268,26 @@ export default async function Home() {
           />
         </Parallax>
 
+        <div aria-hidden className="m-glow top-[10%] left-[30%] h-80 w-[28rem] bg-white/70" />
+
         <div className="relative mx-auto grid max-w-7xl gap-10 px-6 md:grid-cols-[1fr_auto] md:items-center lg:px-10">
-          <Reveal>
-            <p className="text-xs font-medium tracking-[0.3em] text-ink/40">
+          <InView className="m-in m-from-left m-lines">
+            <p className="m-line text-xs font-medium tracking-[0.3em] text-ink/40" style={{ "--i": 0 } as React.CSSProperties}>
               ABOUT US
             </p>
-            <h2 className="mt-4 text-3xl font-black text-ink">關於我們</h2>
-            <p className="mt-5 max-w-lg text-sm leading-7 text-ink/60">
+            <h2 className="m-line mt-4 text-3xl font-black text-ink" style={{ "--i": 1 } as React.CSSProperties}>關於我們</h2>
+            <p className="m-line mt-5 max-w-lg text-sm leading-7 text-ink/60" style={{ "--i": 2 } as React.CSSProperties}>
               我們是一個小而專注的科技工作室。
               <br />
               從生活中的小需求出發，探索實用、有趣且具有設計感的科技產品。
             </p>
             <p className="mt-5 max-w-lg text-sm leading-7 text-ink/60">
-              讓科技簡單一點，
-              <br />
-              也讓生活更好一點。
+              <span className="m-line block" style={{ "--i": 3 } as React.CSSProperties}>讓科技簡單一點，</span>
+              <span className="m-line block" style={{ "--i": 4 } as React.CSSProperties}>也讓生活更好一點。</span>
             </p>
-          </Reveal>
+          </InView>
 
-          <div className="hidden text-right text-xs leading-loose tracking-[0.25em] text-ink/40 md:block">
+          <InView delay={250} className="m-in m-from-right hidden text-right text-xs leading-loose tracking-[0.25em] text-ink/40 md:block">
             SIMPLE
             <br />
             TECH
@@ -263,12 +295,15 @@ export default async function Home() {
             LOVELY
             <br />
             LIFE
-          </div>
+          </InView>
         </div>
-      </section>
+      </InView>
+
+      {/* 未來科技研究室入口 */}
+      <FutureLabEntry />
 
       {/* Newsletter CTA */}
-      <section id="news" className="relative overflow-hidden bg-ink">
+      <InView as="section" id="news" className="relative overflow-hidden bg-ink">
         <Parallax speed={0.15}>
           <Image
             src="/city-banner.webp"
@@ -280,8 +315,17 @@ export default async function Home() {
         </Parallax>
         <div className="absolute inset-0 bg-white/10" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/25 to-black/15" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div
+            className="m-wash opacity-60"
+            style={{
+              background:
+                "radial-gradient(35% 60% at 25% 50%, rgba(143,211,255,0.22), transparent 70%), radial-gradient(30% 50% at 75% 40%, rgba(255,255,255,0.14), transparent 70%)",
+            }}
+          />
+        </div>
         <div className="relative mx-auto flex max-w-7xl flex-col gap-8 px-6 py-20 sm:flex-row sm:items-center sm:justify-between lg:px-10">
-          <Reveal>
+          <InView className="m-in">
             <p className="font-kurewa text-3xl font-bold text-white sm:text-4xl">
               探索更多生活的可能
             </p>
@@ -290,17 +334,17 @@ export default async function Home() {
               <br />
               A BRIGHTER EVERYDAY.
             </p>
-          </Reveal>
+          </InView>
 
-          <Reveal delay={150} className="flex w-full flex-col items-start gap-3 sm:w-auto sm:items-end">
+          <InView delay={150} className="m-in flex w-full flex-col items-start gap-3 sm:w-auto sm:items-end">
             <div id="subscribe" />
             <NewsletterForm />
             <p className="text-xs text-white/60">
               搶先收到新品上市通知，與我們一起發現更好的生活。
             </p>
-          </Reveal>
+          </InView>
         </div>
-      </section>
+      </InView>
     </>
   );
 }

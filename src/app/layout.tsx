@@ -5,6 +5,7 @@ import { GoogleAnalytics } from "@next/third-parties/google";
 import SiteHeader from "@/components/site-header";
 import SiteFooter from "@/components/site-footer";
 import ImageGuard from "@/components/image-guard";
+import BackToTop from "@/components/motion/back-to-top";
 import "./globals.css";
 
 const notoSansTC = Noto_Sans_TC({
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main className="flex-1">{children}</main>
         <SiteFooter />
         <ImageGuard />
+        <BackToTop />
       </body>
       {/* GA4：在 .env.local 與 Vercel 環境變數設定 NEXT_PUBLIC_GA_ID（G-XXXXXXX）後才會載入 */}
       {process.env.NEXT_PUBLIC_GA_ID && (

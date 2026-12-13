@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -21,17 +21,23 @@ const iconButtonClass =
   "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-ink text-ink transition-colors hover:bg-ink hover:text-white";
 
 // 購物車只給一般會員和訪客（訪客點了會先導到登入頁）
-function CartButton({ count = 0 }: { count?: number }) {
+// bump：加入購物車時加一，圖示跳一下、數字彈出（換 key 讓動畫重播）
+function CartButton({ count = 0, bump = 0 }: { count?: number; bump?: number }) {
   return (
     <Link
       href="/account/cart"
       aria-label={count > 0 ? `購物車（${count} 件）` : "購物車"}
       title="購物車"
-      className={`${iconButtonClass} relative`}
+      className={`${iconButtonClass} m-press relative`}
     >
-      <CartIcon className="h-4 w-4" />
+      <span key={bump} className={bump > 0 ? "m-bump inline-flex" : "inline-flex"}>
+        <CartIcon className="h-4 w-4" />
+      </span>
       {count > 0 && (
-        <span className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-orange-600 px-1 text-[10px] font-bold text-white">
+        <span
+          key={`n${bump}`}
+          className={`${bump > 0 ? "m-pop " : ""}absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-orange-600 px-1 text-[10px] font-bold text-white`}
+        >
           {count > 99 ? "99+" : count}
         </span>
       )}
@@ -45,6 +51,12 @@ export default function AuthStatus() {
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<User | undefined>(undefined);
+  const [cartBump, setCartBump] = useState(0);
+  // 目前購物車件數（給事件處理比較用，數量變多才讓圖示跳一下）
+  const cartCountRef = useRef(0);
+  useEffect(() => {
+    cartCountRef.current = user?.cartCount ?? 0;
+  }, [user]);
 
   // 換頁時重新確認登入狀態（例如登入後跳回首頁）
   useEffect(() => {
@@ -58,7 +70,12 @@ export default function AuthStatus() {
   useEffect(() => {
     const onCart = (e: Event) => {
       const count = (e as CustomEvent<number | undefined>).detail;
-      if (typeof count === "number") setUser((u) => (u ? { ...u, cartCount: count } : u));
+      if (typeof count === "number") {
+        // 數量變多（加入購物車）時，圖示跳一下
+        if (count > cartCountRef.current) setCartBump((b) => b + 1);
+        cartCountRef.current = count;
+        setUser((u) => (u ? { ...u, cartCount: count } : u));
+      }
     };
     window.addEventListener("cart:updated", onCart);
     return () => window.removeEventListener("cart:updated", onCart);
@@ -105,7 +122,7 @@ export default function AuthStatus() {
       <button onClick={handleLogout} aria-label="登出" title="登出" className={iconButtonClass}>
         <LogoutIcon className="h-4 w-4" />
       </button>
-      {user.role !== "admin" && <CartButton count={user.cartCount} />}
+      {user.role !== "admin" && <CartButton count={user.cartCount} bump={cartBump} />}
     </div>
   );
 }

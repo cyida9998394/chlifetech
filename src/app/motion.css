@@ -1,0 +1,391 @@
+/* ================================================================
+   全站動態視覺（UI Motion）
+   - 只用 m- 開頭的樣式名稱，不改 HTML 標籤的預設樣式，避免影響其他頁面
+   - 只動 transform / opacity（光影用 opacity 疊一層，不直接改 box-shadow）
+   - 持續動畫在離開畫面時暫停（[data-inview="false"]）；手機減量；prefers-reduced-motion 全部停止
+   ================================================================ */
+
+:root {
+  --m-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --m-ease-soft: cubic-bezier(0.45, 0, 0.25, 1);
+  --m-fast: 200ms;
+  --m-base: 500ms;
+  --m-slow: 900ms;
+}
+
+/* ── 進場：InView 元件在進入畫面時加上 data-shown ─────────────── */
+.m-in {
+  opacity: 0;
+  transform: translate3d(var(--m-x, 0), var(--m-y, 24px), 0);
+  transition:
+    opacity var(--m-slow) var(--m-ease),
+    transform var(--m-slow) var(--m-ease);
+  transition-delay: var(--m-delay, 0ms);
+}
+.m-in[data-shown] {
+  opacity: 1;
+  transform: none;
+}
+.m-from-left { --m-x: -36px; --m-y: 0; }
+.m-from-right { --m-x: 36px; --m-y: 0; }
+.m-from-fade { --m-y: 0; }
+
+/* 逐行浮現：容器 .m-lines（被 InView 加上 data-shown），每一行 .m-line 用 --i 排順序
+   不設定 display（避免蓋掉 flex 等排版），行內元素要自己加 block */
+.m-line {
+  opacity: 0;
+  transform: translate3d(0, 0.55em, 0);
+  transition:
+    opacity var(--m-slow) var(--m-ease),
+    transform var(--m-slow) var(--m-ease);
+  transition-delay: calc(var(--i, 0) * 110ms + var(--m-delay, 0ms));
+}
+[data-shown] .m-line,
+[data-shown].m-lines .m-line {
+  opacity: 1;
+  transform: none;
+}
+
+/* ── 光暈、漂浮、緩慢流動（持續動畫，加 .m-loop 才會在離開畫面時暫停） ── */
+.m-glow {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(64px);
+  pointer-events: none;
+  animation: m-breathe 9s var(--m-ease-soft) infinite;
+}
+@keyframes m-breathe {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50% { opacity: 0.85; transform: scale(1.08); }
+}
+
+.m-float {
+  position: absolute;
+  pointer-events: none;
+  animation: m-float var(--dur, 12s) var(--m-ease-soft) var(--delay, 0s) infinite;
+}
+@keyframes m-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(var(--fx, 6px), var(--fy, -14px), 0); }
+}
+
+/* 柔和漸層緩慢流動：一層比畫面大的漸層，用 transform 慢慢移動（不改 background-position） */
+.m-wash {
+  position: absolute;
+  inset: -30% -40%;
+  pointer-events: none;
+  animation: m-drift 26s var(--m-ease-soft) infinite alternate;
+}
+@keyframes m-drift {
+  0% { transform: translate3d(-6%, -2%, 0) rotate(0deg); }
+  100% { transform: translate3d(6%, 3%, 0) rotate(4deg); }
+}
+
+[data-inview="false"] .m-loop,
+[data-inview="false"].m-loop,
+[data-inview="false"] .m-glow,
+[data-inview="false"] .m-float,
+[data-inview="false"] .m-wash,
+[data-inview="false"] .ft-grid,
+[data-inview="false"] .ft-particle,
+[data-inview="false"] .ft-glow,
+[data-inview="false"] .ft-flow-line,
+[data-inview="false"] .ft-border-flow::before {
+  animation-play-state: paused;
+}
+
+/* ── 按鈕：懸浮上移、流光、點擊回饋 ─────────────────────────────── */
+.m-lift {
+  transition: transform var(--m-base) var(--m-ease);
+}
+.m-lift:hover {
+  transform: translate3d(0, -2px, 0);
+}
+.m-press {
+  transition: transform var(--m-fast) var(--m-ease);
+}
+.m-press:active {
+  transform: scale(0.97);
+}
+.m-lift.m-press:active {
+  transform: translate3d(0, -1px, 0) scale(0.97);
+}
+
+/* 流光：一道斜光掃過按鈕（滑鼠移上去時） */
+.m-shine {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.m-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+  transform: translate3d(-120%, 0, 0);
+  transition: transform 0.9s var(--m-ease);
+  pointer-events: none;
+}
+.m-shine:hover::after {
+  transform: translate3d(120%, 0, 0);
+}
+
+/* ── 品牌特色：SVG 線條繪製、Hover 浮起＋光暈 ─────────────────────── */
+.m-draw path,
+.m-draw circle,
+.m-draw rect {
+  stroke-dasharray: 120;
+  stroke-dashoffset: 120;
+  transition: stroke-dashoffset 1.6s var(--m-ease);
+  transition-delay: calc(var(--m-delay, 0ms) + 200ms);
+}
+[data-shown] .m-draw path,
+[data-shown] .m-draw circle,
+[data-shown] .m-draw rect {
+  stroke-dashoffset: 0;
+}
+.m-feature-icon {
+  position: relative;
+  transition: transform var(--m-base) var(--m-ease);
+}
+.m-feature-icon::before {
+  content: "";
+  position: absolute;
+  inset: -14px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(58, 120, 173, 0.18), transparent 70%);
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity var(--m-base) var(--m-ease),
+    transform var(--m-base) var(--m-ease);
+}
+.m-feature:hover .m-feature-icon {
+  transform: translate3d(0, -5px, 0);
+}
+.m-feature:hover .m-feature-icon::before {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* ── 商品卡片：浮起、柔和立體陰影（陰影是一層 ::after，用 opacity 淡入）、圖片平滑放大 ── */
+.m-card {
+  position: relative;
+  transition: transform var(--m-base) var(--m-ease);
+}
+.m-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 1rem;
+  box-shadow: 0 28px 50px -24px rgba(28, 35, 49, 0.45);
+  opacity: 0;
+  transition: opacity var(--m-base) var(--m-ease);
+  pointer-events: none;
+}
+.m-card:hover {
+  transform: translate3d(0, -6px, 0);
+}
+.m-card:hover::after {
+  opacity: 1;
+}
+.m-zoom img {
+  transition: transform 1.2s var(--m-ease);
+}
+.m-card:hover .m-zoom img {
+  transform: scale(1.05);
+}
+/* 編號、標籤微動畫 */
+.m-tick {
+  display: inline-block;
+  transition: transform var(--m-base) var(--m-ease), letter-spacing var(--m-base) var(--m-ease);
+}
+.m-card:hover .m-tick {
+  transform: translate3d(2px, 0, 0);
+}
+.m-tag {
+  transition:
+    transform var(--m-fast) var(--m-ease),
+    background-color var(--m-fast) ease,
+    color var(--m-fast) ease;
+}
+.m-tag:hover {
+  transform: translate3d(0, -2px, 0);
+  background-color: #1c2331;
+  color: #fff;
+}
+
+/* 滑鼠位置光源（Spotlight 元件設定 --sx --sy；只在電腦版出現） */
+.m-spot {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background: radial-gradient(260px circle at var(--sx, 50%) var(--sy, 50%), rgba(255, 255, 255, 0.22), transparent 65%);
+  opacity: 0;
+  transition: opacity var(--m-base) var(--m-ease);
+  pointer-events: none;
+}
+.m-card:hover .m-spot {
+  opacity: 1;
+}
+
+/* ── Header：外框高度固定（內容不會跳動），只有裡面的導覽列變矮、毛玻璃加強 ── */
+.m-header-bar {
+  height: 5rem;
+  transition:
+    height var(--m-base) var(--m-ease),
+    background-color var(--m-base) ease,
+    box-shadow var(--m-base) ease;
+}
+[data-scrolled] .m-header-bar {
+  height: 4rem;
+  background-color: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 10px 30px -18px rgba(28, 35, 49, 0.35);
+}
+.m-header-logo {
+  transform-origin: left center;
+  transition: transform var(--m-base) var(--m-ease);
+}
+[data-scrolled] .m-header-logo {
+  transform: scale(0.9);
+}
+
+/* 導覽列底線：從中間往兩邊延伸 */
+.m-navlink {
+  position: relative;
+}
+.m-navlink::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform var(--m-base) var(--m-ease);
+}
+.m-navlink:hover::after,
+.m-navlink[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+/* 手機選單：平滑展開 */
+.m-drawer {
+  opacity: 0;
+  transform: translate3d(0, -8px, 0);
+  visibility: hidden;
+  transition:
+    opacity var(--m-base) var(--m-ease),
+    transform var(--m-base) var(--m-ease),
+    visibility 0s linear var(--m-base);
+}
+.m-drawer[data-open] {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.m-drawer[data-open] .m-drawer-item {
+  animation: m-rise 0.5s var(--m-ease) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+
+/* ── 頁面淡入、圖片載入淡入、彈出、搖晃、打勾 ────────────────────── */
+.m-page {
+  animation: m-fade 0.35s ease-out both;
+}
+@keyframes m-fade {
+  from { opacity: 0; }
+}
+@keyframes m-rise {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+}
+.m-img-fade {
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+.m-img-fade[data-loaded] {
+  opacity: 1;
+}
+.m-pop {
+  animation: m-pop 0.5s var(--m-ease) both;
+}
+@keyframes m-pop {
+  0% { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.m-bump {
+  animation: m-bump 0.6s var(--m-ease);
+}
+@keyframes m-bump {
+  0%, 100% { transform: scale(1) rotate(0); }
+  30% { transform: scale(1.18) rotate(-8deg); }
+  60% { transform: scale(0.96) rotate(4deg); }
+}
+.m-shake {
+  animation: m-shake 0.45s ease both;
+}
+@keyframes m-shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20%, 60% { transform: translate3d(-6px, 0, 0); }
+  40%, 80% { transform: translate3d(6px, 0, 0); }
+}
+.m-check path {
+  stroke-dasharray: 30;
+  stroke-dashoffset: 30;
+  animation: m-check 0.6s var(--m-ease) 0.15s forwards;
+}
+@keyframes m-check {
+  to { stroke-dashoffset: 0; }
+}
+
+/* ── 表單聚焦：外圈柔光（用 ::after 不行，input 沒有偽元素，所以用 outline 偏移做淡入） ── */
+.m-field {
+  outline: 2px solid transparent;
+  outline-offset: 0;
+  transition:
+    outline-color var(--m-base) var(--m-ease),
+    outline-offset var(--m-base) var(--m-ease),
+    border-color var(--m-fast) ease;
+}
+.m-field:focus {
+  outline-color: rgba(143, 211, 255, 0.55);
+  outline-offset: 3px;
+}
+
+/* ── 手機：減少動畫複雜度 ───────────────────────────────────────── */
+@media (max-width: 767px) {
+  .m-float { display: none; }
+  .m-glow { filter: blur(44px); }
+  .m-wash { animation-duration: 40s; }
+  .m-spot { display: none; }
+}
+
+/* ── 使用者偏好減少動態：全部直接顯示最終狀態 ─────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .m-in, .m-line, .m-draw path, .m-draw circle, .m-draw rect {
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+    transition: none !important;
+  }
+  .m-glow, .m-float, .m-wash, .m-loop, .m-page, .m-pop, .m-bump, .m-shake, .m-check path,
+  .m-drawer[data-open] .m-drawer-item {
+    animation: none !important;
+  }
+  .m-check path { stroke-dashoffset: 0; }
+  .m-lift, .m-press, .m-card, .m-zoom img, .m-tick, .m-tag, .m-feature-icon, .m-header-bar, .m-header-logo,
+  .m-navlink::after, .m-drawer, .m-img-fade, .m-shine::after, .m-spot {
+    transition: none !important;
+  }
+  .m-card:hover, .m-lift:hover, .m-feature:hover .m-feature-icon, .m-card:hover .m-zoom img {
+    transform: none !important;
+  }
+  .m-img-fade { opacity: 1; }
+}

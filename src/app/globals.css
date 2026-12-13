@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* 全站動態視覺（m- 開頭的樣式），規則和說明在 motion.css */
+@import "./motion.css";
 
 :root {
   --background: #ffffff;
