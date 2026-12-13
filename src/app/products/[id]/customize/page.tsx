@@ -5,6 +5,7 @@ import ColorConfigurator from "@/components/color-configurator";
 import { getPublicProduct } from "@/lib/public-products";
 import { toProductViewData } from "@/lib/product-view-data";
 import { getShippingSettings } from "@/lib/shipping";
+import { shopClosedMessage } from "@/lib/shop-status";
 
 export async function generateMetadata({ params }: PageProps<"/products/[id]/customize">): Promise<Metadata> {
   const { id } = await params;
@@ -24,7 +25,7 @@ export default async function CustomizePage({ params, searchParams }: PageProps<
   if (!product) notFound();
   const data = toProductViewData(product);
   if (!data.colorCustom || !data.variants.some((v) => v.customParts.length > 0)) notFound();
-  const shipping = await getShippingSettings();
+  const [shipping, closedMessage] = await Promise.all([getShippingSettings(), shopClosedMessage()]);
   const style = typeof query.style === "string" ? query.style : undefined;
 
   return (
@@ -38,7 +39,7 @@ export default async function CustomizePage({ params, searchParams }: PageProps<
           <h1 className="mt-2 text-2xl font-black text-ink sm:text-3xl">{data.name}</h1>
           <p className="mt-2 text-sm text-ink/55">選款式、選部位，點色塊就能看到配色效果</p>
         </header>
-        <ColorConfigurator product={data} initialStyle={style} shipping={shipping} />
+        <ColorConfigurator product={data} initialStyle={style} shipping={shipping} closedMessage={closedMessage} />
       </div>
     </article>
   );

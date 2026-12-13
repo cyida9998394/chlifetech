@@ -5,6 +5,7 @@ import { getPublicProduct } from "@/lib/public-products";
 import ProductView from "@/components/product-view";
 import { getShippingSettings } from "@/lib/shipping";
 import { toProductViewData } from "@/lib/product-view-data";
+import { shopClosedMessage } from "@/lib/shop-status";
 
 export async function generateMetadata({ params }: PageProps<"/products/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -34,7 +35,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
   const { id } = await params;
   const product = await getPublicProduct(id);
   if (!product) notFound();
-  const shipping = await getShippingSettings();
+  const [shipping, closedMessage] = await Promise.all([getShippingSettings(), shopClosedMessage()]);
 
   return (
     <article className="bg-white">
@@ -43,7 +44,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[id]"
           ← 回產品選物
         </Link>
 
-        <ProductView shipping={shipping} product={toProductViewData(product)} />
+        <ProductView shipping={shipping} product={toProductViewData(product)} closedMessage={closedMessage} />
       </div>
     </article>
   );

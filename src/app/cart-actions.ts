@@ -10,6 +10,7 @@ import { MAX_CART_QUANTITY, availableStock, cartCount, madeToOrderStock, resolve
 import { normalizeHex } from "@/lib/product-options";
 import { findDelivery } from "@/lib/delivery";
 import { UserModel } from "@/models/user";
+import { shopClosedMessage } from "@/lib/shop-status";
 
 export type CartResult = { ok: boolean; message: string; needLogin?: boolean; count?: number };
 
@@ -33,6 +34,9 @@ export async function addToCart(input: {
 }): Promise<CartResult> {
   const me = await requireMember();
   if (!("id" in me)) return me;
+  // 後台還沒開放官網購物（例如付款功能建置中）
+  const closed = await shopClosedMessage();
+  if (closed) return { ok: false, message: closed };
 
   const quantity = Math.floor(Number(input.quantity));
   if (!isValidObjectId(input.productId) || !Number.isInteger(quantity) || quantity < 1) {

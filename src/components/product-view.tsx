@@ -56,9 +56,12 @@ export default function ProductView({
   product,
   preview,
   shipping,
+  closedMessage,
 }: {
   product: ProductViewData;
   preview?: boolean;
+  // 官網購物還沒開放時的提示文字（加入購物車會鎖住）
+  closedMessage?: string | null;
   // 後台的運費設定，產品頁用來估算金額
   shipping?: ShippingSettings;
 }) {
@@ -156,6 +159,7 @@ export default function ProductView({
             stock={stock}
             preview={preview}
             shipping={shipping}
+            blockedMessage={closedMessage}
           />
 
           {product.tags.length > 0 && (

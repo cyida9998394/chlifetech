@@ -7,6 +7,7 @@ import { isPolicyKind } from "@/lib/policy-defaults";
 import { hasRichContent, sanitizeRichText } from "@/lib/rich-text";
 import { DEFAULT_SITE_INFO, SITE_INFO_KEY, policyKey } from "@/lib/site-info";
 import { SettingModel } from "@/models/setting";
+import { DEFAULT_CLOSED_MESSAGE, MAX_CLOSED_MESSAGE, SHOP_STATUS_KEY } from "@/lib/shop-status";
 
 export type SiteActionResult = { ok: boolean; message: string };
 
@@ -78,4 +79,20 @@ export async function resetPolicy(kind: string): Promise<SiteActionResult> {
   await SettingModel.deleteOne({ key: policyKey(kind) });
   revalidateSite();
   return { ok: true, message: "已還原成預設內容。" };
+}
+
+// 官網購物開關：關閉時不能加入購物車和結帳，按鈕顯示提示文字
+export async function saveShopStatus(_prev: SiteActionResult | null, formData: FormData): Promise<SiteActionResult> {
+  const admin = await requireAdmin();
+  const open = formData.get("open") === "on";
+  const closedMessage = String(formData.get("closedMessage") ?? "").trim() || DEFAULT_CLOSED_MESSAGE;
+  if (closedMessage.length > MAX_CLOSED_MESSAGE) return { ok: false, message: `提示文字最多 ${MAX_CLOSED_MESSAGE} 個字。` };
+  await connectDB();
+  await SettingModel.updateOne(
+    { key: SHOP_STATUS_KEY },
+    { $set: { value: { open, closedMessage }, updatedBy: admin.nickname } },
+    { upsert: true },
+  );
+  revalidateSite();
+  return { ok: true, message: open ? "已開放官網購物，客人可以加入購物車和結帳了。" : "已暫停官網購物，按鈕會顯示提示文字。" };
 }

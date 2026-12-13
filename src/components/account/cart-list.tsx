@@ -9,7 +9,16 @@ import type { DeliveryMethod } from "@/lib/delivery";
 import type { CartLine } from "@/lib/cart";
 
 // 購物車清單：改數量、移除、總計；結帳要等金流接上才開放
-export default function CartList({ initial, delivery: initialDelivery }: { initial: CartLine[]; delivery: DeliveryMethod }) {
+export default function CartList({
+  initial,
+  delivery: initialDelivery,
+  closedMessage,
+}: {
+  initial: CartLine[];
+  delivery: DeliveryMethod;
+  // 官網購物還沒開放時的提示文字（不能結帳）
+  closedMessage?: string | null;
+}) {
   const [lines, setLines] = useState(initial);
   const [delivery, setDelivery] = useState<DeliveryMethod>(initialDelivery);
   const [savingDelivery, setSavingDelivery] = useState(false);
@@ -154,7 +163,11 @@ export default function CartList({ initial, delivery: initialDelivery }: { initi
         </div>
         {error && <p className="text-sm text-red-600">{error}</p>}
         {/* 有商品不能買（缺貨、下架）時要先處理，才能結帳 */}
-        {canCheckout ? (
+        {closedMessage ? (
+          <button type="button" disabled className="cursor-not-allowed rounded-full bg-ink/20 px-6 py-3 text-sm font-medium text-ink/50">
+            {closedMessage}
+          </button>
+        ) : canCheckout ? (
           <Link
             href="/account/checkout"
             className="rounded-full bg-brand-navy px-6 py-3 text-center text-sm font-medium text-white transition-colors hover:bg-brand-navy/85"

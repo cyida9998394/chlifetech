@@ -21,10 +21,13 @@ export default function ColorConfigurator({
   product,
   initialStyle,
   shipping,
+  closedMessage,
 }: {
   product: ProductViewData;
   initialStyle?: string;
   shipping: ShippingSettings;
+  // 官網購物還沒開放時的提示文字
+  closedMessage?: string | null;
 }) {
   // 只列出有設定換色部位的款式
   const styles = product.variants.filter((v) => v.customParts.length > 0);
@@ -358,7 +361,13 @@ export default function ColorConfigurator({
           stock={10}
           madeToOrder
           blockedMessage={
-            !product.colorCustom.orderable ? "客製款即將開放訂購" : missing ? `請先選擇${missing.label}顏色` : null
+            closedMessage
+              ? closedMessage
+              : !product.colorCustom.orderable
+                ? "客製款即將開放訂購"
+                : missing
+                  ? `請先選擇${missing.label}顏色`
+                  : null
           }
           shipping={shipping}
         />

@@ -4,6 +4,7 @@ import { isValidObjectId } from "mongoose";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { orderEmailDataOf, sendOrderConfirmationEmail } from "@/lib/order-email";
+import { shopClosedMessage } from "@/lib/shop-status";
 import { connectDB } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { getCartLines } from "@/lib/cart";
@@ -52,6 +53,8 @@ export async function placeOrder(input: CheckoutInput): Promise<OrderResult> {
   const me = await getCurrentUser();
   if (!me) return { ok: false, message: "請先登入會員。" };
   if (me.role === "admin") return { ok: false, message: "管理者帳號不能下單。" };
+  const closed = await shopClosedMessage();
+  if (closed) return { ok: false, message: closed };
 
   const delivery = findDelivery(input.method);
   const recipientName = String(input.recipientName ?? "").trim();

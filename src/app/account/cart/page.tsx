@@ -6,6 +6,7 @@ import { findDelivery, DEFAULT_DELIVERY } from "@/lib/delivery";
 import { UserModel } from "@/models/user";
 import CartList from "@/components/account/cart-list";
 import { PageTitle } from "@/components/admin/ui";
+import { shopClosedMessage } from "@/lib/shop-status";
 
 export default async function AccountCartPage() {
   const me = await requireUserPage();
@@ -18,7 +19,7 @@ export default async function AccountCartPage() {
   return (
     <>
       <PageTitle title="購物車" desc="準備結帳的商品。價格和庫存會依照最新的產品資料。" />
-      <CartList initial={lines} delivery={delivery} />
+      <CartList initial={lines} delivery={delivery} closedMessage={await shopClosedMessage()} />
     </>
   );
 }

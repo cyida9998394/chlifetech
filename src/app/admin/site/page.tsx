@@ -5,6 +5,8 @@ import { POLICY_KINDS } from "@/lib/policy-defaults";
 import SiteInfoForm from "@/components/admin/site-info-form";
 import PolicyEditor from "@/components/admin/policy-editor";
 import { PageTitle } from "@/components/admin/ui";
+import ShopStatusForm from "@/components/admin/shop-status-form";
+import { getShopStatus } from "@/lib/shop-status";
 
 const TABS = [
   { value: "info", label: "公司與聯絡資料" },
@@ -37,7 +39,10 @@ export default async function AdminSitePage({ searchParams }: PageProps<"/admin/
       {kind ? (
         <PolicyEditorSection kind={kind.value} label={kind.label} href={kind.href} />
       ) : (
-        <SiteInfoForm initial={await getSiteInfo()} />
+        <>
+          <ShopStatusForm initial={await getShopStatus()} />
+          <SiteInfoForm initial={await getSiteInfo()} />
+        </>
       )}
     </>
   );
