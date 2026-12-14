@@ -516,6 +516,15 @@
   border-color: rgba(250, 204, 21, 0.7);
 }
 
+/* 「請勇敢點下去」小標註：歪一點、輕輕晃 */
+.st-nudge {
+  transform: rotate(-6deg);
+  animation: st-nudge 2.4s var(--m-ease-soft) infinite;
+}
+@keyframes st-nudge {
+  0%, 100% { transform: rotate(-6deg) translate3d(0, 0, 0); }
+  50% { transform: rotate(-3deg) translate3d(-4px, -2px, 0); }
+}
 [data-inview="false"] .st-ghost,
 [data-inview="false"] .st-blink,
 [data-inview="false"] .st-paper {
@@ -525,7 +534,7 @@
   .st-paper { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .st-ghost, .st-blink, .st-paper, [data-shown] .st-stamp { animation: none !important; }
+  .st-ghost, .st-blink, .st-paper, .st-nudge, [data-shown] .st-stamp { animation: none !important; }
   .st-marker { background-size: 100% 100% !important; transition: none !important; }
   .st-chip, .st-field { transition: none !important; }
   .st-chip:hover { transform: none !important; }

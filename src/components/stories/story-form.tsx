@@ -91,7 +91,9 @@ function ConsentText() {
   return (
     <>
       {CONSENT_TEXT.slice(0, i)}
-      <mark className="mx-0.5 rounded-sm bg-yellow-300 px-1.5 py-0.5 text-[1.1em] font-black text-black">{HIGHLIGHT}</mark>
+      <mark className="mx-0.5 rounded-sm bg-yellow-300 px-1.5 py-0.5 text-[1.1em] font-black text-black">
+        {HIGHLIGHT}
+      </mark>
       {CONSENT_TEXT.slice(i + HIGHLIGHT.length)}
     </>
   );
@@ -254,18 +256,32 @@ export default function StoryForm({ ticket }: { ticket: string }) {
             {error}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={busy}
-          aria-disabled={!ready}
-          className={`m-press m-shine m-lift inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-3.5 text-base font-black transition-colors sm:w-auto ${
-            ready
-              ? "bg-yellow-400 text-black hover:bg-yellow-300"
-              : "bg-white/15 text-white/60"
-          } disabled:opacity-60`}
-        >
-          {busy ? "送出中…" : "👻 點我匿名送出鬼故事"}
-        </button>
+        <div className="flex flex-col items-center gap-3 pt-2">
+          <div className="relative w-full sm:w-auto">
+            <button
+              type="submit"
+              disabled={busy}
+              aria-disabled={!ready}
+              className={`m-press m-shine m-lift inline-flex w-full items-center justify-center gap-2 rounded-full px-8 py-4 text-base font-black transition-colors sm:w-auto ${
+                ready
+                  ? "bg-yellow-400 text-black hover:bg-yellow-300"
+                  : "bg-white/15 text-white/60"
+              } disabled:opacity-60`}
+            >
+              {busy ? "送出中…" : "👻 點我匿名送出鬼故事"}
+            </button>
+            {/* 可愛的手寫小標註，輕輕晃動 */}
+            <span
+              aria-hidden
+              className="st-nudge font-kurewa mt-3 flex items-center justify-center gap-1 text-lg sm:mt-0 whitespace-nowrap text-yellow-300 sm:absolute sm:top-1/2 sm:left-full sm:ml-5 sm:-mt-4"
+            >
+              <span className="hidden sm:inline">←</span>
+              <span className="sm:hidden">↑</span>
+              請勇敢點下去
+              <span className="text-base">💪</span>
+            </span>
+          </div>
+        </div>
       </div>
     </form>
   );
