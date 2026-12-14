@@ -287,7 +287,7 @@ export default async function Home() {
       </section>
 
       {/* About */}
-      <InView as="section" id="about" className="relative overflow-hidden bg-cream py-20">
+      <InView as="section" id="about" className="relative overflow-hidden border-t border-line bg-cream py-12 lg:py-14">
         <Parallax speed={0.1}>
           <Image
             src="/about-bg.webp"
@@ -298,7 +298,8 @@ export default async function Home() {
           />
         </Parallax>
 
-        <div aria-hidden className="m-glow top-[10%] left-[30%] h-80 w-[28rem] bg-white/70" />
+        {/* 淡淡的灰藍底色，和上方白色的商品區分開 */}
+        <div aria-hidden className="absolute inset-0 bg-mist/45" />
 
         <div className="relative mx-auto grid max-w-7xl gap-10 px-6 md:grid-cols-[1fr_auto] md:items-center lg:px-10">
           <InView className="m-in m-from-left m-lines">
