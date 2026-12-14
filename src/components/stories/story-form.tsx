@@ -83,6 +83,20 @@ export function StoryCounter({ length }: { length: number }) {
   );
 }
 
+// 授權文字：「公開展示」放大並用螢光筆標註，讓投稿者清楚知道故事可能公開
+const HIGHLIGHT = "公開展示";
+function ConsentText() {
+  const i = CONSENT_TEXT.lastIndexOf(HIGHLIGHT);
+  if (i < 0) return <>{CONSENT_TEXT}</>;
+  return (
+    <>
+      {CONSENT_TEXT.slice(0, i)}
+      <mark className="mx-0.5 rounded-sm bg-yellow-300 px-1.5 py-0.5 text-[1.1em] font-black text-black">{HIGHLIGHT}</mark>
+      {CONSENT_TEXT.slice(i + HIGHLIGHT.length)}
+    </>
+  );
+}
+
 type Done = { storyNo: number; editUrl: string };
 
 // 匿名投稿表單：送出中鎖定按鈕防重複投稿；成功後顯示投稿成功和專屬修改連結
@@ -223,7 +237,7 @@ export default function StoryForm({ ticket }: { ticket: string }) {
         />
         <span>
           <span className="text-red-400">* </span>
-          {CONSENT_TEXT}
+          <ConsentText />
         </span>
       </label>
 
