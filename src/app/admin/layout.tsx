@@ -5,6 +5,7 @@ import { requireAdminPage } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { MessageModel } from "@/models/message";
 import { OrderModel } from "@/models/order";
+import { WorkplaceStoryModel } from "@/models/workplace-story";
 import { OPEN_MESSAGE_FILTER } from "@/lib/message-thread";
 
 export const metadata: Metadata = {
@@ -15,9 +16,10 @@ export const metadata: Metadata = {
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const admin = await requireAdminPage();
   await connectDB();
-  const [openMessages, pendingOrders] = await Promise.all([
+  const [openMessages, pendingOrders, pendingStories] = await Promise.all([
     MessageModel.countDocuments(OPEN_MESSAGE_FILTER),
     OrderModel.countDocuments({ status: "pending" }),
+    WorkplaceStoryModel.countDocuments({ status: "pending" }),
   ]);
 
   return (
@@ -41,7 +43,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             </p>
           </div>
           <div className="mt-6">
-            <AdminNav openMessages={openMessages} pendingOrders={pendingOrders} />
+            <AdminNav openMessages={openMessages} pendingOrders={pendingOrders} pendingStories={pendingStories} />
           </div>
         </div>
       </div>

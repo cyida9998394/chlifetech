@@ -431,3 +431,102 @@
   }
   .m-img-fade { opacity: 1; }
 }
+
+/* ================================================================
+   職場鬼故事投稿頁（st- 開頭；深色、黃紅重點色）
+   ================================================================ */
+.st-page {
+  background: #0d0d10;
+  color: #f4f4f5;
+}
+/* 細格線背景（像辦公室方格紙） */
+.st-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 40%, transparent 100%);
+}
+/* 幽靈：輕輕上下漂浮、左右微晃 */
+.st-ghost {
+  animation: st-ghost 6s var(--m-ease-soft) infinite;
+}
+@keyframes st-ghost {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-2deg); }
+  50% { transform: translate3d(0, -14px, 0) rotate(2deg); }
+}
+/* 幽靈眼睛偶爾眨一下 */
+.st-blink {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: st-blink 5s steps(1) infinite;
+}
+@keyframes st-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  94%, 96% { transform: scaleY(0.1); }
+}
+/* 飄落的文件 */
+.st-paper {
+  position: absolute;
+  pointer-events: none;
+  animation: st-paper var(--dur, 14s) var(--m-ease-soft) var(--delay, 0s) infinite;
+}
+@keyframes st-paper {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(var(--r, -8deg)); }
+  50% { transform: translate3d(var(--px, 10px), -18px, 0) rotate(calc(var(--r, -8deg) * -1)); }
+}
+/* 標題文字下方的黃色螢光筆底線 */
+.st-marker {
+  background: linear-gradient(transparent 62%, rgba(250, 204, 21, 0.85) 62%, rgba(250, 204, 21, 0.85) 92%, transparent 92%);
+  background-size: 0% 100%;
+  background-repeat: no-repeat;
+  transition: background-size 1.1s var(--m-ease) 0.6s;
+}
+[data-shown] .st-marker {
+  background-size: 100% 100%;
+}
+/* 紅色「匿名」印章 */
+.st-stamp {
+  border: 2px solid #ef4444;
+  color: #ef4444;
+  transform: rotate(-8deg);
+}
+[data-shown] .st-stamp {
+  animation: st-stamp 0.6s var(--m-ease) 0.9s both;
+}
+@keyframes st-stamp {
+  0% { opacity: 0; transform: rotate(-8deg) scale(1.8); }
+  100% { opacity: 1; transform: rotate(-8deg) scale(1); }
+}
+/* 選項晶片 */
+.st-chip {
+  transition: background-color var(--m-fast) ease, border-color var(--m-fast) ease, color var(--m-fast) ease, transform var(--m-fast) var(--m-ease);
+}
+.st-chip:hover { transform: translate3d(0, -1px, 0); }
+.st-field {
+  outline: 2px solid transparent;
+  outline-offset: 0;
+  transition: outline-color var(--m-base) var(--m-ease), outline-offset var(--m-base) var(--m-ease), border-color var(--m-fast) ease;
+}
+.st-field:focus {
+  outline-color: rgba(250, 204, 21, 0.45);
+  outline-offset: 3px;
+  border-color: rgba(250, 204, 21, 0.7);
+}
+
+[data-inview="false"] .st-ghost,
+[data-inview="false"] .st-blink,
+[data-inview="false"] .st-paper {
+  animation-play-state: paused;
+}
+@media (max-width: 767px) {
+  .st-paper { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-ghost, .st-blink, .st-paper, [data-shown] .st-stamp { animation: none !important; }
+  .st-marker { background-size: 100% 100% !important; transition: none !important; }
+  .st-chip, .st-field { transition: none !important; }
+  .st-chip:hover { transform: none !important; }
+}
