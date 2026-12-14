@@ -273,7 +273,7 @@ export default function StoryForm({ ticket }: { ticket: string }) {
             {/* 可愛的手寫小標註，輕輕晃動 */}
             <span
               aria-hidden
-              className="st-nudge font-kurewa mt-3 flex items-center justify-center gap-1 text-lg sm:mt-0 whitespace-nowrap text-yellow-300 sm:absolute sm:top-1/2 sm:left-full sm:ml-5 sm:-mt-4"
+              className="st-nudge font-kurewa mt-1.5 flex items-center justify-center gap-1 text-lg whitespace-nowrap text-yellow-300 sm:absolute sm:top-1/2 sm:left-full sm:ml-4 sm:-mt-[1.05em] sm:origin-left"
             >
               <span className="hidden sm:inline">←</span>
               <span className="sm:hidden">↑</span>
