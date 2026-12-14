@@ -227,13 +227,13 @@ export default function StoryForm({ ticket }: { ticket: string }) {
         <StoryCounter length={length} />
       </label>
 
-      <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm leading-relaxed text-white/80 transition-colors hover:border-yellow-400/40">
+      <label className="flex cursor-pointer items-start gap-3.5 rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-5 text-sm leading-[2.1] tracking-wide text-white/80 transition-colors hover:border-yellow-400/40">
         <input
           type="checkbox"
           checked={consent}
           onChange={(e) => setConsent(e.target.checked)}
           required
-          className="mt-1 h-4 w-4 shrink-0 accent-yellow-400"
+          className="mt-2 h-4 w-4 shrink-0 accent-yellow-400"
         />
         <span>
           <span className="text-red-400">* </span>
