@@ -10,6 +10,7 @@ import {
 import CleanupBar from "@/components/stories/cleanup-bar";
 import {
   STORY_HINT,
+  STORY_ONE_RULE,
   STORY_RULES,
   STORY_MAX_LENGTH,
   STORY_MIN_LENGTH,
@@ -197,6 +198,10 @@ export default function StoryEditor() {
               </span>
               <span className="text-xs leading-relaxed font-normal text-white/50">
                 {STORY_HINT}
+              </span>
+              <span className="flex items-start gap-1.5 text-xs leading-relaxed font-medium text-yellow-200/90">
+                <span aria-hidden>📝</span>
+                {STORY_ONE_RULE}
               </span>
               <span className="flex items-start gap-1.5 text-xs leading-relaxed font-medium text-red-300">
                 <span aria-hidden>🚫</span>

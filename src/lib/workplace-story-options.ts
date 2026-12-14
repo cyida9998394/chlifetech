@@ -14,6 +14,9 @@ export const YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@%E6%89%BF%E7%A6%BE%
 // 故事欄位下的投稿規範
 export const STORY_RULES = "禁止髒話、人身攻擊及歧視用語，也請勿寫出真實姓名、公司名稱或聯絡方式（不雅用語會自動以＊＊遮蔽）。";
 
+// 一篇投稿寫一則故事
+export const STORY_ONE_RULE = "原則上一篇投稿請寫一則故事，有好幾個故事請分開投稿，方便我們挑選和改編。";
+
 // 故事欄位下的說明
 export const STORY_HINT = "簡短描述就可以了！由於短劇影片的長度有限，改編時會盡量貼近事實，但可能會調整部分細節，還請見諒 🙏";
 
