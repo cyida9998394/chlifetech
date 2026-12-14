@@ -6,6 +6,7 @@ import { StorySubmitAttemptModel } from "@/models/story-submit-attempt";
 import { WorkplaceStoryModel } from "@/models/workplace-story";
 import { taipeiDayStart } from "@/lib/order-report";
 import {
+  INDUSTRY_OTHER_MAX_LENGTH,
   STORY_MAX_LENGTH,
   STORY_MIN_LENGTH,
   isStoryIndustry,
@@ -101,16 +102,21 @@ export function cleanText(value: unknown) {
     .trim();
 }
 
-export type StoryInput = { industry: "" | StoryIndustry; storyContent: string };
+export type StoryInput = { industry: "" | StoryIndustry; industryOther: string; storyContent: string };
 
 export function validateStoryInput(body: Record<string, unknown>): { ok: true; data: StoryInput } | { ok: false; message: string } {
   const industry = body.industry ?? "";
   if (industry !== "" && !isStoryIndustry(industry)) return { ok: false, message: "職業／產業選項不正確。" };
+  // 選「其他」才保留自己填的文字；換行一律變空白
+  const otherRaw = body.industryOther ?? "";
+  const industryOther = industry === "other" ? (cleanText(otherRaw) ?? "").replace(/\s+/g, " ") : "";
+  if (typeof otherRaw !== "string") return { ok: false, message: "職業／產業格式不正確。" };
+  if (industryOther.length > INDUSTRY_OTHER_MAX_LENGTH) return { ok: false, message: `職業／產業最多 ${INDUSTRY_OTHER_MAX_LENGTH} 個字。` };
   const storyContent = cleanText(body.storyContent);
   if (!storyContent) return { ok: false, message: "請寫下你的職場鬼故事。" };
   if (storyContent.length < STORY_MIN_LENGTH) return { ok: false, message: `故事至少要 ${STORY_MIN_LENGTH} 個字，多說一點細節吧！` };
   if (storyContent.length > STORY_MAX_LENGTH) return { ok: false, message: `故事最多 ${STORY_MAX_LENGTH} 個字。` };
-  return { ok: true, data: { industry: industry as "" | StoryIndustry, storyContent } };
+  return { ok: true, data: { industry: industry as "" | StoryIndustry, industryOther, storyContent } };
 }
 
 export async function nextStoryNo() {
@@ -128,12 +134,13 @@ export async function getPublicStories(limit = 30) {
   const rows = await WorkplaceStoryModel.find({ isPublic: true })
     .sort({ publishedAt: -1, createdAt: -1 })
     .limit(limit)
-    .select({ storyNo: 1, industry: 1, publicContent: 1, publishedAt: 1, createdAt: 1 })
+    .select({ storyNo: 1, industry: 1, industryOther: 1, publicContent: 1, publishedAt: 1, createdAt: 1 })
     .lean();
   return rows.map((r) => ({
     id: r._id.toString(),
     storyNo: r.storyNo,
     industry: r.industry ?? "",
+    industryOther: r.industryOther ?? "",
     content: r.publicContent ?? "",
     date: r.publishedAt ?? r.createdAt,
   }));
@@ -168,6 +175,7 @@ export async function findStories(query: StoryQuery) {
     const no = Number(query.q.replace(/^#/, ""));
     filter.$or = [
       { storyContent: re },
+      { industryOther: re },
       { adminNotes: re },
       { episodeNumber: re },
       ...(Number.isInteger(no) && no > 0 ? [{ storyNo: no }] : []),

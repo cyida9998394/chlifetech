@@ -47,7 +47,7 @@ export default async function AdminStoryPage({ params }: PageProps<"/admin/stori
               </div>
               <div>
                 <dt className="inline">職業／產業：</dt>
-                <dd className="inline">{industryLabel(s.industry)}</dd>
+                <dd className="inline">{industryLabel(s.industry, s.industryOther)}</dd>
               </div>
               {s.editedAt && (
                 <div>

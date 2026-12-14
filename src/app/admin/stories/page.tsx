@@ -72,7 +72,7 @@ export default async function AdminStoriesPage({ searchParams }: PageProps<"/adm
       <form className="mb-5 flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-white p-4">
         <label className="flex flex-col gap-1 text-xs text-ink/60">
           搜尋
-          <input name="q" defaultValue={query.q} placeholder="故事內容、備註、集數、編號" className={`${fieldClass} w-56`} />
+          <input name="q" defaultValue={query.q} placeholder="故事內容、職業、備註、集數、編號" className={`${fieldClass} w-56`} />
         </label>
         <label className="flex flex-col gap-1 text-xs text-ink/60">
           職業／產業
@@ -127,7 +127,7 @@ export default async function AdminStoriesPage({ searchParams }: PageProps<"/adm
                 </Link>
               </Td>
               <Td className="text-xs whitespace-nowrap tabular-nums">{dateTime(s.createdAt)}</Td>
-              <Td className="text-xs whitespace-nowrap">{industryLabel(s.industry)}</Td>
+              <Td className="text-xs whitespace-nowrap">{industryLabel(s.industry, s.industryOther)}</Td>
               <Td align="left">
                 <Link href={`/admin/stories/${id}`} className="line-clamp-2 max-w-md text-ink/80 hover:text-ink">
                   {s.storyContent}

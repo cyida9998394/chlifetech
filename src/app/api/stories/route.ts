@@ -52,6 +52,7 @@ export async function POST(request: NextRequest) {
   const story = await WorkplaceStoryModel.create({
     storyNo: await nextStoryNo(),
     industry: input.data.industry,
+    industryOther: input.data.industryOther,
     storyContent: input.data.storyContent,
     consentAccepted: true,
     consentVersion: CONSENT_VERSION,

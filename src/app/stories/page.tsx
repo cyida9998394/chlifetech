@@ -122,7 +122,7 @@ export default async function StoriesPage() {
                 <PublicStoryCard
                   key={s.id}
                   no={storyNoLabel(s.storyNo)}
-                  industry={industryLabel(s.industry)}
+                  industry={industryLabel(s.industry, s.industryOther)}
                   date={taipeiDate(s.date)}
                   content={s.content}
                 />

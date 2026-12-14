@@ -8,6 +8,8 @@ const workplaceStorySchema = new Schema(
     // 投稿編號（流水號）
     storyNo: { type: Number, required: true, unique: true },
     industry: { type: String, enum: ["", ...STORY_INDUSTRIES.map((i) => i.value)], default: "" },
+    // 職業選「其他」時填的文字（選填）
+    industryOther: { type: String, default: "" },
     storyContent: { type: String, required: true },
 
     // 授權紀錄：同意的版本、當時的全文、同意時間（和投稿一起保存）

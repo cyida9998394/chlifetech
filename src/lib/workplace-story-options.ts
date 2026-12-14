@@ -5,6 +5,11 @@ export const STORY_MIN_LENGTH = 20;
 export const STORY_MAX_LENGTH = 3000;
 export const NOTE_MAX_LENGTH = 1000;
 export const EPISODE_MAX_LENGTH = 40;
+// 職業選「其他」時自己填的文字
+export const INDUSTRY_OTHER_MAX_LENGTH = 30;
+
+// 故事欄位下的說明
+export const STORY_HINT = "簡短描述就可以了！由於短劇影片的長度有限，改編時會盡量貼近事實，但可能會調整部分細節，還請見諒 🙏";
 
 // 職業／產業（選填；空字串 = 沒填）
 export const STORY_INDUSTRIES = [
@@ -16,7 +21,9 @@ export const STORY_INDUSTRIES = [
 ] as const;
 export type StoryIndustry = (typeof STORY_INDUSTRIES)[number]["value"];
 
-export function industryLabel(value?: string | null) {
+// 顯示用：選「其他」且有填文字時，顯示「其他：填的文字」
+export function industryLabel(value?: string | null, other?: string | null) {
+  if (value === "other" && other) return `其他：${other}`;
   return STORY_INDUSTRIES.find((i) => i.value === value)?.label ?? "未填寫";
 }
 export function isStoryIndustry(value: unknown): value is StoryIndustry {

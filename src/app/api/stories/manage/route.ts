@@ -33,6 +33,7 @@ export async function POST(request: NextRequest) {
   const view = () => ({
     storyNo: story.storyNo,
     industry: story.industry ?? "",
+    industryOther: story.industryOther ?? "",
     storyContent: story.storyContent,
     statusLabel: statusInfo(story.status).label,
     editable,
@@ -51,6 +52,7 @@ export async function POST(request: NextRequest) {
     const input = validateStoryInput(body);
     if (!input.ok) return NextResponse.json({ error: input.message }, { status: 400 });
     story.industry = input.data.industry;
+    story.industryOther = input.data.industryOther;
     story.storyContent = input.data.storyContent;
     story.editedAt = new Date();
     // 修改過的內容要重新審核才會公開

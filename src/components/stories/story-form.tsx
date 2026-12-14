@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import {
   CONSENT_TEXT,
+  INDUSTRY_OTHER_MAX_LENGTH,
   PRIVACY_NOTICE,
+  STORY_HINT,
   STORY_INDUSTRIES,
   STORY_MAX_LENGTH,
   STORY_MIN_LENGTH,
@@ -13,28 +15,57 @@ import {
 export const storyFieldClass =
   "st-field w-full rounded-2xl border border-white/15 bg-black/40 px-4 py-3 text-[15px] leading-relaxed text-white placeholder:text-white/35";
 
-// 職業／產業選項晶片（選填，可以再點一次取消）
-export function IndustryChips({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+// 職業／產業選項晶片（選填，可以再點一次取消）；選「其他」時下面出現填寫欄位
+export function IndustryChips({
+  value,
+  onChange,
+  other,
+  onOtherChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  other: string;
+  onOtherChange: (v: string) => void;
+}) {
   return (
-    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="職業／產業">
-      {STORY_INDUSTRIES.map((i) => {
-        const on = value === i.value;
-        return (
-          <button
-            key={i.value}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => onChange(on ? "" : i.value)}
-            className={`st-chip rounded-full border px-3.5 py-1.5 text-sm ${
-              on ? "border-yellow-400 bg-yellow-400 font-semibold text-black" : "border-white/20 text-white/75 hover:border-white/50"
-            }`}
-          >
-            {i.label}
-          </button>
-        );
-      })}
-    </div>
+    <>
+      <div
+        className="flex flex-wrap gap-2"
+        role="radiogroup"
+        aria-label="職業／產業"
+      >
+        {STORY_INDUSTRIES.map((i) => {
+          const on = value === i.value;
+          return (
+            <button
+              key={i.value}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => onChange(on ? "" : i.value)}
+              className={`st-chip rounded-full border px-3.5 py-1.5 text-sm ${
+                on
+                  ? "border-yellow-400 bg-yellow-400 font-semibold text-black"
+                  : "border-white/20 text-white/75 hover:border-white/50"
+              }`}
+            >
+              {i.label}
+            </button>
+          );
+        })}
+      </div>
+      {value === "other" && (
+        <input
+          value={other}
+          onChange={(e) => onOtherChange(e.target.value)}
+          maxLength={INDUSTRY_OTHER_MAX_LENGTH}
+          placeholder="請填寫你的職業／產業，例如：設計師、教育業、醫療業"
+          aria-label="其他職業／產業"
+          autoFocus
+          className={`${storyFieldClass} m-pop mt-3 py-2.5 sm:max-w-md`}
+        />
+      )}
+    </>
   );
 }
 
@@ -42,7 +73,9 @@ export function StoryCounter({ length }: { length: number }) {
   const tooShort = length > 0 && length < STORY_MIN_LENGTH;
   const tooLong = length > STORY_MAX_LENGTH;
   return (
-    <p className={`text-right text-xs tabular-nums ${tooLong ? "text-red-400" : tooShort ? "text-yellow-300" : "text-white/40"}`}>
+    <p
+      className={`text-right text-xs tabular-nums ${tooLong ? "text-red-400" : tooShort ? "text-yellow-300" : "text-white/40"}`}
+    >
       {tooShort ? `至少 ${STORY_MIN_LENGTH} 字・` : ""}
       {length.toLocaleString()} / {STORY_MAX_LENGTH.toLocaleString()}
     </p>
@@ -54,6 +87,7 @@ type Done = { storyNo: number; editUrl: string };
 // 匿名投稿表單：送出中鎖定按鈕防重複投稿；成功後顯示投稿成功和專屬修改連結
 export default function StoryForm({ ticket }: { ticket: string }) {
   const [industry, setIndustry] = useState("");
+  const [industryOther, setIndustryOther] = useState("");
   const [story, setStory] = useState("");
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -64,7 +98,8 @@ export default function StoryForm({ ticket }: { ticket: string }) {
   const sending = useRef(false);
 
   const length = story.trim().length;
-  const ready = length >= STORY_MIN_LENGTH && length <= STORY_MAX_LENGTH && consent;
+  const ready =
+    length >= STORY_MIN_LENGTH && length <= STORY_MAX_LENGTH && consent;
 
   function fail(message: string) {
     setError(message);
@@ -74,8 +109,10 @@ export default function StoryForm({ ticket }: { ticket: string }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (sending.current) return;
-    if (length < STORY_MIN_LENGTH) return fail(`故事至少要 ${STORY_MIN_LENGTH} 個字，多說一點細節吧！`);
-    if (length > STORY_MAX_LENGTH) return fail(`故事最多 ${STORY_MAX_LENGTH} 個字。`);
+    if (length < STORY_MIN_LENGTH)
+      return fail(`故事至少要 ${STORY_MIN_LENGTH} 個字，多說一點細節吧！`);
+    if (length > STORY_MAX_LENGTH)
+      return fail(`故事最多 ${STORY_MAX_LENGTH} 個字。`);
     if (!consent) return fail("請勾選匿名改編授權後再送出。");
     sending.current = true;
     setBusy(true);
@@ -84,12 +121,27 @@ export default function StoryForm({ ticket }: { ticket: string }) {
       const res = await fetch("/api/stories", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ industry, storyContent: story, consent, ticket, website: honeypot.current?.value ?? "" }),
+        body: JSON.stringify({
+          industry,
+          industryOther,
+          storyContent: story,
+          consent,
+          ticket,
+          website: honeypot.current?.value ?? "",
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) return fail(data.error ?? "送出失敗，請稍後再試。");
-      setDone({ storyNo: data.storyNo, editUrl: data.editToken ? `${window.location.origin}/stories/edit#${data.editToken}` : "" });
-      window.scrollTo({ top: document.getElementById("submit")?.offsetTop ?? 0, behavior: "smooth" });
+      setDone({
+        storyNo: data.storyNo,
+        editUrl: data.editToken
+          ? `${window.location.origin}/stories/edit#${data.editToken}`
+          : "",
+      });
+      window.scrollTo({
+        top: document.getElementById("submit")?.offsetTop ?? 0,
+        behavior: "smooth",
+      });
     } catch {
       fail("網路異常，請稍後再試。");
     } finally {
@@ -101,6 +153,7 @@ export default function StoryForm({ ticket }: { ticket: string }) {
   function again() {
     setStory("");
     setIndustry("");
+    setIndustryOther("");
     setConsent(false);
     setDone(null);
   }
@@ -110,10 +163,19 @@ export default function StoryForm({ ticket }: { ticket: string }) {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-7">
       {/* 機器人陷阱：一般人看不到、不會填 */}
-      <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
+      <div
+        aria-hidden
+        className="absolute -left-[9999px] h-px w-px overflow-hidden"
+      >
         <label>
           網站
-          <input ref={honeypot} name="website" type="text" tabIndex={-1} autoComplete="off" />
+          <input
+            ref={honeypot}
+            name="website"
+            type="text"
+            tabIndex={-1}
+            autoComplete="off"
+          />
         </label>
       </div>
 
@@ -121,12 +183,22 @@ export default function StoryForm({ ticket }: { ticket: string }) {
         <legend className="mb-3 text-sm font-semibold text-white">
           職業／產業 <span className="font-normal text-white/45">（選填）</span>
         </legend>
-        <IndustryChips value={industry} onChange={setIndustry} />
+        <IndustryChips
+          value={industry}
+          onChange={setIndustry}
+          other={industryOther}
+          onOtherChange={setIndustryOther}
+        />
       </fieldset>
 
       <label className="flex flex-col gap-3">
-        <span className="text-sm font-semibold text-white">
-          職場鬼故事 <span className="text-red-400">*</span>
+        <span className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold text-white">
+            職場鬼故事 <span className="text-red-400">*</span>
+          </span>
+          <span className="text-xs leading-relaxed font-normal text-white/50">
+            {STORY_HINT}
+          </span>
         </span>
         <textarea
           value={story}
@@ -154,11 +226,16 @@ export default function StoryForm({ ticket }: { ticket: string }) {
         </span>
       </label>
 
-      <p className="text-xs leading-relaxed text-white/45">🔒 {PRIVACY_NOTICE}</p>
+      <p className="text-xs leading-relaxed text-white/45">
+        🔒 {PRIVACY_NOTICE}
+      </p>
 
       <div key={errorKey} className={error ? "m-shake" : ""}>
         {error && (
-          <p role="alert" className="mb-3 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-sm text-red-300">
+          <p
+            role="alert"
+            className="mb-3 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-sm text-red-300"
+          >
             {error}
           </p>
         )}
@@ -167,7 +244,9 @@ export default function StoryForm({ ticket }: { ticket: string }) {
           disabled={busy}
           aria-disabled={!ready}
           className={`m-press m-shine m-lift inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-3.5 text-base font-black transition-colors sm:w-auto ${
-            ready ? "bg-yellow-400 text-black hover:bg-yellow-300" : "bg-white/15 text-white/60"
+            ready
+              ? "bg-yellow-400 text-black hover:bg-yellow-300"
+              : "bg-white/15 text-white/60"
           } disabled:opacity-60`}
         >
           {busy ? "送出中…" : "👻 匿名送出故事"}
@@ -189,19 +268,28 @@ function StorySuccess({ done, onAgain }: { done: Done; onAgain: () => void }) {
     }
   }
   return (
-    <div className="m-stagger-children flex flex-col items-center text-center" role="status">
+    <div
+      className="m-stagger-children flex flex-col items-center text-center"
+      role="status"
+    >
       <span className="m-pop text-6xl" aria-hidden>
         🎉
       </span>
-      <h3 className="mt-4 text-2xl font-black text-white sm:text-3xl">投稿成功！</h3>
-      <p className="mt-3 font-semibold text-yellow-300">你的職場鬼故事已經成功送出！</p>
+      <h3 className="mt-4 text-2xl font-black text-white sm:text-3xl">
+        投稿成功！
+      </h3>
+      <p className="mt-3 font-semibold text-yellow-300">
+        你的職場鬼故事已經成功送出！
+      </p>
       <p className="mt-3 max-w-md leading-relaxed text-white/70">
         感謝你的分享，我們會仔細閱讀每一篇故事。說不定下一集的職場鬼故事，就是你的經歷！🤣
       </p>
 
       {done.editUrl && (
         <div className="mt-7 w-full rounded-2xl border border-yellow-400/30 bg-yellow-400/[0.06] p-4 text-left">
-          <p className="text-sm font-semibold text-yellow-300">✏️ 你的專屬修改連結（只會顯示這一次）</p>
+          <p className="text-sm font-semibold text-yellow-300">
+            ✏️ 你的專屬修改連結（只會顯示這一次）
+          </p>
           <p className="mt-1 text-xs leading-relaxed text-white/55">
             審核前可以用這個連結修改或撤回投稿。連結就是你的鑰匙，我們不會記錄你是誰，所以弄丟就無法找回，也請不要分享給別人。
           </p>
@@ -224,10 +312,17 @@ function StorySuccess({ done, onAgain }: { done: Done; onAgain: () => void }) {
       )}
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <Link href="/" className="m-press m-lift rounded-full border border-white/25 px-6 py-3 text-sm font-medium text-white hover:border-white/60">
+        <Link
+          href="/"
+          className="m-press m-lift rounded-full border border-white/25 px-6 py-3 text-sm font-medium text-white hover:border-white/60"
+        >
           返回官網首頁
         </Link>
-        <button type="button" onClick={onAgain} className="m-press m-lift rounded-full bg-yellow-400 px-6 py-3 text-sm font-bold text-black hover:bg-yellow-300">
+        <button
+          type="button"
+          onClick={onAgain}
+          className="m-press m-lift rounded-full bg-yellow-400 px-6 py-3 text-sm font-bold text-black hover:bg-yellow-300"
+        >
           再投稿一篇
         </button>
       </div>

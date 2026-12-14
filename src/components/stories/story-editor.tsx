@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { IndustryChips, StoryCounter, storyFieldClass } from "@/components/stories/story-form";
-import { STORY_MAX_LENGTH, STORY_MIN_LENGTH } from "@/lib/workplace-story-options";
+import { STORY_HINT, STORY_MAX_LENGTH, STORY_MIN_LENGTH } from "@/lib/workplace-story-options";
 
 type Story = {
   storyNo: number;
   industry: string;
+  industryOther: string;
   storyContent: string;
   statusLabel: string;
   editable: boolean;
@@ -35,6 +36,7 @@ export default function StoryEditor() {
   const [token, setToken] = useState("");
   const [state, setState] = useState<State>({ kind: "loading" });
   const [industry, setIndustry] = useState("");
+  const [industryOther, setIndustryOther] = useState("");
   const [story, setStory] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
@@ -52,6 +54,7 @@ export default function StoryEditor() {
       if (!ok) return setState({ kind: "error", message: data.error ?? "讀取失敗，請稍後再試。" });
       setToken(t);
       setIndustry(data.story.industry);
+      setIndustryOther(data.story.industryOther ?? "");
       setStory(data.story.storyContent);
       setState({ kind: "ready", story: data.story });
     })();
@@ -65,7 +68,7 @@ export default function StoryEditor() {
     if (busy) return;
     setBusy(true);
     setNotice(null);
-    const { ok, data } = await call(token, { action: "update", industry, storyContent: story });
+    const { ok, data } = await call(token, { action: "update", industry, industryOther, storyContent: story });
     setBusy(false);
     if (!ok) return setNotice({ ok: false, text: data.error ?? "儲存失敗，請稍後再試。" });
     setState({ kind: "ready", story: data.story });
@@ -120,10 +123,13 @@ export default function StoryEditor() {
             <legend className="mb-3 text-sm font-semibold text-white">
               職業／產業 <span className="font-normal text-white/45">（選填）</span>
             </legend>
-            <IndustryChips value={industry} onChange={setIndustry} />
+            <IndustryChips value={industry} onChange={setIndustry} other={industryOther} onOtherChange={setIndustryOther} />
           </fieldset>
           <label className="flex flex-col gap-3">
-            <span className="text-sm font-semibold text-white">職場鬼故事</span>
+            <span className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold text-white">職場鬼故事</span>
+              <span className="text-xs leading-relaxed font-normal text-white/50">{STORY_HINT}</span>
+            </span>
             <textarea
               value={story}
               onChange={(e) => setStory(e.target.value)}
