@@ -89,21 +89,24 @@ export default function StoryManageForm({ initial }: { initial: StoryManageValue
       </label>
 
       <div className={`rounded-2xl border-2 p-5 transition-colors ${isPublic ? "border-green-600 bg-green-50" : "border-line bg-cream/60"}`}>
-        <label className={`flex items-center gap-3 ${status === "rejected" ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}>
+        <label className={`flex items-start gap-3 ${status === "rejected" ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}>
           <input
             type="checkbox"
             name="isPublic"
             checked={isPublic}
             disabled={status === "rejected"}
             onChange={(e) => togglePublic(e.target.checked)}
-            className="h-6 w-6 shrink-0 accent-green-600"
+            className="mt-0.5 h-6 w-6 shrink-0 accent-green-600"
           />
-          <span className="flex flex-col">
-            {/* 螢光筆標註 */}
-            <span className="w-fit bg-[linear-gradient(transparent_50%,#fde047_50%,#fde047_92%,transparent_92%)] px-1 text-lg font-black text-ink">公開展示</span>
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            {/* 標題和「公開中」放同一行，手機上說明文字才有完整寬度 */}
+            <span className="flex flex-wrap items-center gap-2">
+              {/* 螢光筆標註 */}
+              <span className="w-fit bg-[linear-gradient(transparent_50%,#fde047_50%,#fde047_92%,transparent_92%)] px-1 text-lg font-black text-ink">公開展示</span>
+              {isPublic && <span className="shrink-0 rounded-full bg-green-600 px-2.5 py-0.5 text-xs font-bold text-white">公開中</span>}
+            </span>
             <span className="text-sm text-ink/60">勾選後，這篇會出現在前台投稿頁的「大家的職場鬼故事」</span>
           </span>
-          {isPublic && <span className="ml-auto shrink-0 rounded-full bg-green-600 px-3 py-1 text-sm font-bold text-white">公開中</span>}
         </label>
         <p className="mt-3 text-sm leading-relaxed text-ink/55">
           公開的是下面的「公開版內容」，不是原文。請先刪掉公司名稱、人名、地點等可識別的細節。投稿者修改投稿後會自動取消公開，需要重新審核。
@@ -117,7 +120,7 @@ export default function StoryManageForm({ initial }: { initial: StoryManageValue
               onChange={(e) => setPublicContent(e.target.value)}
               rows={8}
               maxLength={STORY_MAX_LENGTH}
-              className={inputClass}
+              className={`${inputClass} font-normal`}
             />
             <span className="font-normal">
               <CleanupBar text={publicContent} onApply={setPublicContent} tone="light" />
