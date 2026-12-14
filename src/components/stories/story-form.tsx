@@ -264,7 +264,7 @@ export default function StoryForm({ ticket }: { ticket: string }) {
               : "bg-white/15 text-white/60"
           } disabled:opacity-60`}
         >
-          {busy ? "送出中…" : "👻 匿名送出故事"}
+          {busy ? "送出中…" : "👻 點我匿名送出鬼故事"}
         </button>
       </div>
     </form>
