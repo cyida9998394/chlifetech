@@ -98,7 +98,8 @@ export default function StoryManageForm({ initial }: { initial: StoryManageValue
             className="h-6 w-6 shrink-0 accent-green-600"
           />
           <span className="flex flex-col">
-            <span className="text-lg font-black text-ink">公開展示</span>
+            {/* 螢光筆標註 */}
+            <span className="w-fit bg-[linear-gradient(transparent_50%,#fde047_50%,#fde047_92%,transparent_92%)] px-1 text-lg font-black text-ink">公開展示</span>
             <span className="text-sm text-ink/60">勾選後，這篇會出現在前台投稿頁的「大家的職場鬼故事」</span>
           </span>
           {isPublic && <span className="ml-auto shrink-0 rounded-full bg-green-600 px-3 py-1 text-sm font-bold text-white">公開中</span>}
