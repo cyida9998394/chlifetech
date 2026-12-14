@@ -8,6 +8,9 @@ export const EPISODE_MAX_LENGTH = 40;
 // 職業選「其他」時自己填的文字
 export const INDUSTRY_OTHER_MAX_LENGTH = 30;
 
+// CH 斜槓研究所 YouTube 頻道（訂閱按鈕用）；sub_confirmation=1 會直接跳出訂閱確認
+export const YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@%E6%89%BF%E7%A6%BE%E7%94%9F%E6%B4%BB%E7%A7%91%E6%8A%80?sub_confirmation=1";
+
 // 故事欄位下的說明
 export const STORY_HINT = "簡短描述就可以了！由於短劇影片的長度有限，改編時會盡量貼近事實，但可能會調整部分細節，還請見諒 🙏";
 

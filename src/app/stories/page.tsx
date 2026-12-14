@@ -4,6 +4,7 @@ import InView from "@/components/motion/in-view";
 import Ghost, { Paper } from "@/components/stories/ghost";
 import StoryForm from "@/components/stories/story-form";
 import PublicStoryCard from "@/components/stories/public-story-card";
+import SubscribeCta from "@/components/stories/subscribe-cta";
 import { getPublicStories, issueFormTicket } from "@/lib/workplace-stories";
 import { industryLabel, storyNoLabel } from "@/lib/workplace-story-options";
 import { taipeiDate } from "@/lib/order-report";
@@ -86,6 +87,9 @@ export default async function StoriesPage() {
               <li>✓ 不留姓名、Email</li>
               <li>✓ 審核前可修改或撤回</li>
             </ul>
+            <div className="m-line mt-8 max-w-xl" style={{ "--i": 7 } as React.CSSProperties}>
+              <SubscribeCta />
+            </div>
           </InView>
 
           <div className="relative mx-auto w-36 sm:w-56 md:w-full md:max-w-[280px]">

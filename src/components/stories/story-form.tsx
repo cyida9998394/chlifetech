@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import SubscribeCta from "@/components/stories/subscribe-cta";
 import { useRef, useState } from "react";
 import {
   CONSENT_TEXT,
@@ -310,6 +311,8 @@ function StorySuccess({ done, onAgain }: { done: Done; onAgain: () => void }) {
           </div>
         </div>
       )}
+
+      <SubscribeCta variant="compact" />
 
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Link
