@@ -1,9 +1,12 @@
-// 幽靈插圖（簡單 SVG，眼睛會眨）
+import { useId } from "react";
+
+// 幽靈插圖（簡單 SVG，眼睛會眨）；漸層用 useId 取唯一名稱，同一頁放好幾隻也不會互相影響
 export default function Ghost({ className = "" }: { className?: string }) {
+  const gid = `st-ghost-body-${useId().replace(/:/g, "")}`;
   return (
     <svg viewBox="0 0 120 140" className={className} aria-hidden>
       <defs>
-        <linearGradient id="st-ghost-body" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#fafafa" />
           <stop offset="1" stopColor="#d4d4d8" />
         </linearGradient>
@@ -11,7 +14,7 @@ export default function Ghost({ className = "" }: { className?: string }) {
       <ellipse cx="60" cy="134" rx="34" ry="5" fill="#000" opacity="0.35" />
       <path
         d="M60 8C33 8 16 28 16 56v62c0 4 4 6 7 3l9-8 9 9c2 2 5 2 7 0l12-11 12 11c2 2 5 2 7 0l9-9 9 8c3 3 7 1 7-3V56C104 28 87 8 60 8Z"
-        fill="url(#st-ghost-body)"
+        fill={`url(#${gid})`}
       />
       <g className="st-blink">
         <ellipse cx="45" cy="56" rx="7" ry="9" fill="#18181b" />

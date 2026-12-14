@@ -15,6 +15,7 @@ import SpotlightArea from "@/components/motion/spotlight";
 import FadeImage from "@/components/motion/fade-image";
 import MouseParallax from "@/components/motion/mouse-parallax";
 import FutureLabEntry from "@/components/future-lab-entry";
+import StoriesEntry from "@/components/stories/stories-entry";
 import ColorDots from "@/components/color-dots";
 import { getHomeProducts, type HomeProduct } from "@/lib/home-products";
 
@@ -329,6 +330,9 @@ export default async function Home() {
       </InView>
 
       {/* 未來科技研究室入口 */}
+      {/* 職場鬼故事入口 */}
+      <StoriesEntry />
+
       <FutureLabEntry />
 
       {/* Newsletter CTA */}

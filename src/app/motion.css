@@ -539,3 +539,33 @@
   .st-chip, .st-field { transition: none !important; }
   .st-chip:hover { transform: none !important; }
 }
+
+/* ── 首頁「職場鬼故事」入口（滿版）：滑鼠微光、打字機游標 ── */
+.st-entry-spot {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(380px circle at var(--sx, 70%) var(--sy, 40%), rgba(250, 204, 21, 0.14), transparent 65%);
+  opacity: 0;
+  transition: opacity var(--m-base) var(--m-ease);
+  pointer-events: none;
+}
+.st-entry:hover .st-entry-spot {
+  opacity: 1;
+}
+.st-caret {
+  animation: st-caret 1s steps(1) infinite;
+}
+@keyframes st-caret {
+  50% { opacity: 0; }
+}
+[data-inview="false"] .st-caret {
+  animation-play-state: paused;
+}
+@media (max-width: 767px) {
+  .st-entry-spot { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-entry-spot { transition: none !important; }
+  .st-caret { animation: none !important; }
+}
