@@ -63,8 +63,8 @@ export function IndustryChips({
           value={other}
           onChange={(e) => onOtherChange(e.target.value)}
           maxLength={INDUSTRY_OTHER_MAX_LENGTH}
-          placeholder="請填寫你的職業／產業，例如：設計師、教育業、醫療業"
-          aria-label="其他職業／產業"
+          placeholder="例如：設計師、教育業、醫療業"
+          aria-label="請填寫你的職業／產業"
           autoFocus
           className={`${storyFieldClass} m-pop mt-3 py-2.5 sm:max-w-md`}
         />
@@ -78,7 +78,7 @@ export function StoryCounter({ length }: { length: number }) {
   const tooLong = length > STORY_MAX_LENGTH;
   return (
     <p
-      className={`text-right text-xs tabular-nums ${tooLong ? "text-red-400" : tooShort ? "text-yellow-300" : "text-white/40"}`}
+      className={`ml-auto text-right text-xs tabular-nums ${tooLong ? "text-red-400" : tooShort ? "text-yellow-300" : "text-white/40"}`}
     >
       {tooShort ? `至少 ${STORY_MIN_LENGTH} 字・` : ""}
       {length.toLocaleString()} / {STORY_MAX_LENGTH.toLocaleString()}
@@ -332,8 +332,11 @@ function StorySuccess({ done, onAgain }: { done: Done; onAgain: () => void }) {
 
       {done.editUrl && (
         <div className="mt-7 w-full rounded-2xl border border-yellow-400/30 bg-yellow-400/[0.06] p-4 text-left">
-          <p className="text-sm font-semibold text-yellow-300">
-            ✏️ 你的專屬修改連結（只會顯示這一次）
+          <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-yellow-300">
+            ✏️ 你的專屬修改連結
+            <span className="rounded-full bg-yellow-400/15 px-2 py-0.5 text-[11px] font-medium text-yellow-200">
+              只會顯示這一次
+            </span>
           </p>
           <p className="mt-1 text-xs leading-relaxed text-white/55">
             審核前可以用這個連結修改或撤回投稿。連結就是你的鑰匙，我們不會記錄你是誰，所以弄丟就無法找回，也請不要分享給別人。
