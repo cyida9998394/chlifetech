@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { cleanText } from "@/lib/workplace-stories";
+import { cleanupStory } from "@/lib/story-cleanup";
 import {
   EPISODE_MAX_LENGTH,
   NOTE_MAX_LENGTH,
@@ -29,7 +30,9 @@ export async function saveStory(_prev: StoryActionResult | null, formData: FormD
   const episodeNumber = cleanText(formData.get("episodeNumber") ?? "") ?? "";
   const youtubeUrl = cleanText(formData.get("youtubeUrl") ?? "") ?? "";
   const wantPublic = formData.get("isPublic") === "on";
-  const publicContent = cleanText(formData.get("publicContent") ?? "") ?? "";
+  // 公開版也自動遮髒話、藏個資（避免公開時漏掉）
+  const publicRaw = cleanText(formData.get("publicContent") ?? "") ?? "";
+  const publicContent = publicRaw ? cleanupStory(publicRaw).text : "";
 
   if (adminNotes.length > NOTE_MAX_LENGTH) return { ok: false, message: `管理員備註最多 ${NOTE_MAX_LENGTH} 個字。` };
   if (episodeNumber.length > EPISODE_MAX_LENGTH) return { ok: false, message: `影片集數最多 ${EPISODE_MAX_LENGTH} 個字。` };

@@ -5,6 +5,7 @@ import { CounterModel } from "@/models/counter";
 import { StorySubmitAttemptModel } from "@/models/story-submit-attempt";
 import { WorkplaceStoryModel } from "@/models/workplace-story";
 import { taipeiDayStart } from "@/lib/order-report";
+import { cleanupStory, maskProfanity } from "@/lib/story-cleanup";
 import {
   INDUSTRY_OTHER_MAX_LENGTH,
   STORY_MAX_LENGTH,
@@ -109,10 +110,12 @@ export function validateStoryInput(body: Record<string, unknown>): { ok: true; d
   if (industry !== "" && !isStoryIndustry(industry)) return { ok: false, message: "職業／產業選項不正確。" };
   // 選「其他」才保留自己填的文字；換行一律變空白
   const otherRaw = body.industryOther ?? "";
-  const industryOther = industry === "other" ? (cleanText(otherRaw) ?? "").replace(/\s+/g, " ") : "";
+  const industryOther = industry === "other" ? maskProfanity((cleanText(otherRaw) ?? "").replace(/\s+/g, " ")).text : "";
   if (typeof otherRaw !== "string") return { ok: false, message: "職業／產業格式不正確。" };
   if (industryOther.length > INDUSTRY_OTHER_MAX_LENGTH) return { ok: false, message: `職業／產業最多 ${INDUSTRY_OTHER_MAX_LENGTH} 個字。` };
-  const storyContent = cleanText(body.storyContent);
+  // 自動遮髒話、藏個資、整理標點（投稿者沒按「幫我整理文字」也會處理）
+  const raw = cleanText(body.storyContent);
+  const storyContent = raw ? cleanupStory(raw).text : raw;
   if (!storyContent) return { ok: false, message: "請寫下你的職場鬼故事。" };
   if (storyContent.length < STORY_MIN_LENGTH) return { ok: false, message: `故事至少要 ${STORY_MIN_LENGTH} 個字，多說一點細節吧！` };
   if (storyContent.length > STORY_MAX_LENGTH) return { ok: false, message: `故事最多 ${STORY_MAX_LENGTH} 個字。` };

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import SubscribeCta from "@/components/stories/subscribe-cta";
+import CleanupBar from "@/components/stories/cleanup-bar";
 import { useRef, useState } from "react";
 import {
   CONSENT_TEXT,
@@ -226,7 +227,10 @@ export default function StoryForm({ ticket }: { ticket: string }) {
           placeholder="事情是怎麼發生的？主管或同事說了什麼？最荒謬的地方是什麼？"
           className={`${storyFieldClass} min-h-56 resize-y`}
         />
-        <StoryCounter length={length} />
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <CleanupBar text={story} onApply={setStory} />
+          <StoryCounter length={length} />
+        </div>
       </label>
 
       <label className="flex cursor-pointer items-start gap-3.5 rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-5 text-sm leading-[2.1] tracking-wide text-white/80 transition-colors hover:border-yellow-400/40">

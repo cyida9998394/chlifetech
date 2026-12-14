@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useState } from "react";
 import { saveStory, type StoryActionResult } from "@/app/admin/stories/actions";
+import CleanupBar from "@/components/stories/cleanup-bar";
 import { EPISODE_MAX_LENGTH, NOTE_MAX_LENGTH, REJECTED_RETENTION_DAYS, STORY_MAX_LENGTH, STORY_STATUSES } from "@/lib/workplace-story-options";
 
 const inputClass = "rounded-xl border border-line bg-white px-4 py-2.5 text-sm text-ink outline-none transition-colors focus:border-brand";
@@ -118,6 +119,9 @@ export default function StoryManageForm({ initial }: { initial: StoryManageValue
               maxLength={STORY_MAX_LENGTH}
               className={inputClass}
             />
+            <span className="font-normal">
+              <CleanupBar text={publicContent} onApply={setPublicContent} tone="light" />
+            </span>
           </label>
         )}
         {!isPublic && <input type="hidden" name="publicContent" value={publicContent} />}
