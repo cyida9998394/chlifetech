@@ -87,23 +87,27 @@ export default function StoryManageForm({ initial }: { initial: StoryManageValue
         <textarea name="adminNotes" defaultValue={initial.adminNotes} rows={3} maxLength={NOTE_MAX_LENGTH} className={inputClass} />
       </label>
 
-      <div className="rounded-2xl border border-line bg-cream/60 p-4">
-        <label className="flex items-center gap-2.5 text-sm font-semibold text-ink">
+      <div className={`rounded-2xl border-2 p-5 transition-colors ${isPublic ? "border-green-600 bg-green-50" : "border-line bg-cream/60"}`}>
+        <label className={`flex items-center gap-3 ${status === "rejected" ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}>
           <input
             type="checkbox"
             name="isPublic"
             checked={isPublic}
             disabled={status === "rejected"}
             onChange={(e) => togglePublic(e.target.checked)}
-            className="h-4 w-4 accent-brand-navy"
+            className="h-6 w-6 shrink-0 accent-green-600"
           />
-          在前台 /stories 公開展示
+          <span className="flex flex-col">
+            <span className="text-lg font-black text-ink">公開展示</span>
+            <span className="text-sm text-ink/60">勾選後，這篇會出現在前台投稿頁的「大家的職場鬼故事」</span>
+          </span>
+          {isPublic && <span className="ml-auto shrink-0 rounded-full bg-green-600 px-3 py-1 text-sm font-bold text-white">公開中</span>}
         </label>
-        <p className="mt-1 text-xs text-ink/50">
+        <p className="mt-3 text-sm leading-relaxed text-ink/55">
           公開的是下面的「公開版內容」，不是原文。請先刪掉公司名稱、人名、地點等可識別的細節。投稿者修改投稿後會自動取消公開，需要重新審核。
         </p>
         {isPublic && (
-          <label className={`${labelClass} mt-3`}>
+          <label className="mt-4 flex flex-col gap-1.5 text-base font-bold text-ink">
             公開版內容
             <textarea
               name="publicContent"
