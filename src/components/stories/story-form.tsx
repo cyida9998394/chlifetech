@@ -9,6 +9,7 @@ import {
   INDUSTRY_OTHER_MAX_LENGTH,
   PRIVACY_NOTICE,
   STORY_HINT,
+  STORY_RULES,
   STORY_INDUSTRIES,
   STORY_MAX_LENGTH,
   STORY_MIN_LENGTH,
@@ -216,6 +217,10 @@ export default function StoryForm({ ticket }: { ticket: string }) {
           </span>
           <span className="text-xs leading-relaxed font-normal text-white/50">
             {STORY_HINT}
+          </span>
+          <span className="flex items-start gap-1.5 text-xs leading-relaxed font-medium text-red-300">
+            <span aria-hidden>🚫</span>
+            {STORY_RULES}
           </span>
         </span>
         <textarea
