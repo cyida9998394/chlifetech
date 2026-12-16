@@ -7,9 +7,10 @@ import { connectDB } from "@/lib/db";
 import { OrderModel } from "@/models/order";
 import { SettingModel } from "@/models/setting";
 import { restoreStock, stockLineOf } from "@/lib/orders";
+import { createShipment } from "@/lib/ecpay/logistics";
 import { orderEmailDataOf, sendOrderConfirmationEmail } from "@/lib/order-email";
 import { MAX_PRICE } from "@/lib/product-options";
-import { MAX_TRACKING, ORDER_STATUSES, orderStatusLabel } from "@/lib/order-options";
+import { PAYMENT_METHODS, MAX_TRACKING, ORDER_STATUSES, orderStatusLabel } from "@/lib/order-options";
 import { OrderCancelConfirmationModel } from "@/models/order-cancel-confirmation";
 import {
   MAX_ATTEMPTS,
@@ -129,10 +130,11 @@ export async function setPaymentStatus(orderId: string, paid: boolean): Promise<
   if (!isValidObjectId(orderId)) return { ok: false, message: "找不到這筆訂單。" };
   await connectDB();
   const order = await OrderModel.findOneAndUpdate(
-    { _id: orderId, status: { $ne: "cancelled" } },
+    // 綠界付款的訂單由綠界通知自動更新，不能手動改
+    { _id: orderId, status: { $ne: "cancelled" }, paymentMethod: { $nin: PAYMENT_METHODS.map((p) => p.value) } },
     paid ? { $set: { paymentStatus: "paid", paidAt: new Date() } } : { $set: { paymentStatus: "unpaid" }, $unset: { paidAt: 1 } },
   );
-  if (!order) return { ok: false, message: "找不到這筆訂單，或訂單已取消。" };
+  if (!order) return { ok: false, message: "找不到這筆訂單、訂單已取消，或是綠界線上付款的訂單（付款狀態由綠界自動更新）。" };
   revalidateOrders();
   return { ok: true, message: paid ? "已確認收款。" : "已改回待付款。" };
 }
@@ -171,4 +173,13 @@ export async function saveShippingSettings(input: { home: number; cvs: number; f
   revalidatePath("/admin/orders");
   revalidatePath("/account", "layout");
   return { ok: true, message: "已儲存運費設定。" };
+}
+
+// 建立 7-11 交貨便寄件單（綠界 C2C）
+export async function createShipmentAction(orderId: string): Promise<AdminOrderResult> {
+  await requireAdmin();
+  if (!isValidObjectId(orderId)) return { ok: false, message: "找不到這筆訂單。" };
+  const res = await createShipment(orderId);
+  if (res.ok) revalidateOrders();
+  return res;
 }

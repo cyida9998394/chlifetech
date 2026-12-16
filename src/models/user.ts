@@ -20,6 +20,9 @@ const userSchema = new Schema(
       address: { type: String, trim: true, default: "" },
       cvsBrand: { type: String, default: "" },
       cvsStore: { type: String, trim: true, default: "" },
+      // 上次用綠界電子地圖選的 7-11 門市店號和地址
+      cvsStoreId: { type: String, default: "" },
+      cvsAddress: { type: String, default: "" },
     },
   },
   { timestamps: true },

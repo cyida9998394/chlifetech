@@ -24,28 +24,50 @@ export function cvsBrandLabel(value?: string | null) {
   return CVS_BRANDS.find((b) => b.value === value)?.label ?? "";
 }
 
-// 付款方式：銀行轉帳（全部配送方式都可以）、到店付款（只有門市自取，也就是後台的人工訂單）
+// 官網的付款方式：全部透過綠界（ecpay = 綠界的 ChoosePayment 值）
 export const PAYMENT_METHODS = [
-  { value: "transfer", label: "銀行轉帳", hint: "下單後轉帳到我們的帳戶，確認收款後出貨" },
-  { value: "store", label: "到店付款", hint: "到門市取貨時現場付款" },
+  { value: "credit", label: "信用卡", hint: "線上刷卡，付款完成馬上確認", ecpay: "Credit" },
+  { value: "atm", label: "ATM 轉帳", hint: "取得您專屬的轉帳帳號，3 天內完成轉帳", ecpay: "ATM" },
+  { value: "cvs_code", label: "超商代碼", hint: "到超商機台輸入繳費代碼，7 天內付款", ecpay: "CVS" },
 ] as const;
 
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number]["value"];
 
-// 這個配送方式可以用哪些付款方式
-export function paymentMethodsFor(delivery: string) {
-  return PAYMENT_METHODS.filter((p) => p.value === "transfer" || delivery === "pickup");
+// ATM／超商代碼的繳費期限（綠界參數：ATM 用天、超商代碼用分鐘）
+export const ATM_EXPIRE_DAYS = 3;
+export const CVS_CODE_EXPIRE_MINUTES = 7 * 24 * 60;
+// 信用卡沒付款（例如關掉付款頁）的訂單，保留多久可以繼續付款
+export const CREDIT_PAY_HOURS = 24;
+
+export function findPaymentMethod(value: unknown) {
+  return PAYMENT_METHODS.find((p) => p.value === value);
 }
 
-// 舊訂單是貨到付款（cod）
+export function isEcpayPayment(value?: string | null) {
+  return PAYMENT_METHODS.some((p) => p.value === value);
+}
+
+// 舊訂單的付款方式：銀行轉帳（transfer）、貨到付款（cod）；人工訂單：到店付款（store）、銀行轉帳
+const OTHER_PAYMENT_LABELS: Record<string, string> = { transfer: "銀行轉帳", store: "到店付款", cod: "貨到付款" };
+
 export function paymentMethodLabel(value?: string | null) {
-  if (value === "cod") return "貨到付款";
-  return PAYMENT_METHODS.find((p) => p.value === value)?.label ?? "銀行轉帳";
+  return findPaymentMethod(value)?.label ?? OTHER_PAYMENT_LABELS[value ?? ""] ?? "銀行轉帳";
 }
 
-// 付款狀態：銀行轉帳的訂單，管理者確認收到款項後改成已付款
+// 付款狀態：綠界付款由綠界通知自動改；人工訂單由管理者確認收款後改
 export function paymentStatusLabel(status?: string | null) {
   return status === "paid" ? "已付款" : "待付款";
+}
+
+// 7-11 取貨的收件人姓名：綠界規定中文 2～5 字或英文 4～10 字，不能有數字和符號
+export function isValidCvsReceiverName(name: string) {
+  return /^[\u4e00-\u9fff]{2,5}$/.test(name) || /^[A-Za-z][A-Za-z ]{2,8}[A-Za-z]$/.test(name);
+}
+
+// 7-11 取貨要手機號碼（09 開頭 10 碼），會傳簡訊通知到貨
+export function normalizeMobile(phone: string) {
+  const digits = phone.replace(/[\s-]/g, "");
+  return /^09\d{8}$/.test(digits) ? digits : "";
 }
 
 // 轉帳帳號末五碼

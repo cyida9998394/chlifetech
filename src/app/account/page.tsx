@@ -42,7 +42,14 @@ export default async function AccountProfilePage() {
           <p className="mt-1 mb-4 text-sm text-ink/50">存好之後，結帳時會自動帶入；結帳時也可以再修改。</p>
           <div className="max-w-3xl">
             <Card>
-              <ShippingInfoForm initial={{ ...EMPTY_SHIPPING_INFO, ...(user.shippingInfo ?? {}) }} />
+              <ShippingInfoForm
+                initial={{ ...EMPTY_SHIPPING_INFO, ...(user.shippingInfo ?? {}) }}
+                store={
+                  user.shippingInfo?.cvsBrand === "711" && user.shippingInfo.cvsStoreId && user.shippingInfo.cvsStore
+                    ? { id: user.shippingInfo.cvsStoreId, name: user.shippingInfo.cvsStore, address: user.shippingInfo.cvsAddress ?? "" }
+                    : null
+                }
+              />
             </Card>
           </div>
         </div>

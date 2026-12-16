@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { resendOrderEmail, setPaymentStatus, updateOrder } from "@/app/admin/orders/actions";
+import { createShipmentAction, resendOrderEmail, setPaymentStatus, updateOrder } from "@/app/admin/orders/actions";
 import { ORDER_STATUSES } from "@/lib/order-options";
 import CancelOrderDialog from "@/components/admin/cancel-order-dialog";
 
@@ -15,6 +15,7 @@ export default function OrderControls({
   paymentStatus,
   hasEmail,
   orderNo,
+  shipment,
 }: {
   orderNo: string;
   orderId: string;
@@ -24,6 +25,8 @@ export default function OrderControls({
   paymentStatus: "unpaid" | "paid";
   // 人工訂單可能沒有 Email，就不顯示「重寄通知信」
   hasEmail: boolean;
+  // 7-11 交貨便：canCreate = 已付款的官網 7-11 訂單、還沒建立寄件單；created = 已建立（可以列印託運單）
+  shipment?: { canCreate: boolean; created: boolean };
 }) {
   const router = useRouter();
   const [next, setNext] = useState(status);
@@ -60,6 +63,20 @@ export default function OrderControls({
     setBusy(false);
   }
 
+  async function createShipment() {
+    if (!window.confirm("要向綠界建立 7-11 交貨便寄件單嗎？建立後會產生寄件代碼，再列印託運單到 7-11 寄件。")) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const res = await createShipmentAction(orderId);
+      setMessage({ ok: res.ok, text: res.message });
+      if (res.ok) router.refresh();
+    } catch {
+      setMessage({ ok: false, text: "連線失敗，請稍後再試。" });
+    }
+    setBusy(false);
+  }
+
   async function resend() {
     if (!window.confirm("要重寄「訂單成立通知」信給這位會員嗎？")) return;
     setBusy(true);
@@ -78,6 +95,26 @@ export default function OrderControls({
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
       {message && <span className={`text-xs ${message.ok ? "text-green-700" : "text-red-600"}`}>{message.text}</span>}
+      {shipment?.canCreate && (
+        <button
+          type="button"
+          onClick={createShipment}
+          disabled={busy}
+          className="rounded-full bg-[#00704a] px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-[#005c3c] disabled:opacity-60"
+        >
+          建立 7-11 寄件單
+        </button>
+      )}
+      {shipment?.created && (
+        <a
+          href={`/api/ecpay/logistics/print?id=${orderId}`}
+          target="_blank"
+          rel="noopener"
+          className="rounded-full border border-[#00704a] px-4 py-1.5 text-sm font-medium text-[#00704a] transition-colors hover:bg-[#00704a] hover:text-white"
+        >
+          列印託運單
+        </a>
+      )}
       {hasEmail && (
         <button
           type="button"

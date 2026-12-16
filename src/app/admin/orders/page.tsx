@@ -3,7 +3,8 @@ import { connectDB } from "@/lib/db";
 import { requireAdminPage } from "@/lib/auth";
 import { OrderModel } from "@/models/order";
 import { getShippingSettings } from "@/lib/shipping";
-import { ORDER_STATUSES } from "@/lib/order-options";
+import { ORDER_STATUSES, isEcpayPayment } from "@/lib/order-options";
+import { expireUnpaidOrders } from "@/lib/order-expiry";
 import OrderCard, { toOrderView } from "@/components/order-card";
 import OrderControls from "@/components/admin/order-controls";
 import ShippingSettingsForm from "@/components/admin/shipping-settings-form";
@@ -24,6 +25,8 @@ function filterHref(status: string, q: string) {
 
 export default async function AdminOrdersPage({ searchParams }: PageProps<"/admin/orders">) {
   await requireAdminPage();
+  // 順便取消逾期沒付款的綠界訂單（補回庫存）
+  await expireUnpaidOrders();
   const params = await searchParams;
   const status = ORDER_STATUSES.find((s) => s.value === params.status)?.value ?? "";
   const q = typeof params.q === "string" ? params.q.trim() : "";
@@ -160,6 +163,14 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
                       </Link>
                     </>
                   )}
+                  {view.ecpay.simulatePaid && (
+                    <span className="ml-2 rounded-full bg-violet-100 px-2 py-0.5 font-medium text-violet-700">綠界模擬付款（測試用，不是真的收款）</span>
+                  )}
+                  {view.ecpay.paidAfterCancel && (
+                    <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 font-medium text-red-700">
+                      ⚠ 訂單取消後才收到付款：請到綠界廠商後台退款，或聯絡顧客
+                    </span>
+                  )}
                 </p>
                 <OrderCard
                   order={view}
@@ -172,6 +183,15 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
                       paymentStatus={view.paymentStatus}
                       hasEmail={Boolean(o.email)}
                       orderNo={view.orderNo}
+                      shipment={{
+                        canCreate:
+                          isEcpayPayment(view.paymentMethod) &&
+                          view.paymentStatus === "paid" &&
+                          view.status !== "cancelled" &&
+                          Boolean(view.delivery.cvsStoreId) &&
+                          !view.logistics.created,
+                        created: view.logistics.created,
+                      }}
                     />
                   }
                 />

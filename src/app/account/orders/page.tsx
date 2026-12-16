@@ -5,16 +5,29 @@ import { OrderModel } from "@/models/order";
 import OrderCard, { toOrderView } from "@/components/order-card";
 import CancelOrderButton from "@/components/account/cancel-order-button";
 import TransferPanel from "@/components/account/transfer-panel";
+import EcpayPayPanel from "@/components/account/ecpay-pay-panel";
 import { getSiteInfo } from "@/lib/site-info";
+import { expireUnpaidOrders } from "@/lib/order-expiry";
+import { isEcpayPayment } from "@/lib/order-options";
 import { EmptyState } from "@/components/account/ui";
 import { PageTitle } from "@/components/admin/ui";
+
+// 從綠界回來時的提示
+const RESULT_TEXT: Record<string, { tone: "ok" | "warn"; title: string; text: string }> = {
+  paid: { tone: "ok", title: "付款成功，謝謝您的購買！", text: "我們會盡快為您出貨，出貨後可以在這裡查看物流狀態。" },
+  info: { tone: "ok", title: "訂單已成立，請在期限內完成付款", text: "繳費資訊在下方訂單裡，也已經寄到您的信箱。付款後系統會自動確認。" },
+  failed: { tone: "warn", title: "付款沒有完成", text: "您可以按下方訂單的「繼續付款」再試一次，或換一種付款方式重新下單。" },
+  disabled: { tone: "warn", title: "線上付款暫時無法使用", text: "請稍後再試，或聯絡我們。" },
+};
 
 export default async function AccountOrdersPage({ searchParams }: PageProps<"/account/orders">) {
   const me = await requireUserPage();
   if (me.role === "admin") redirect("/account");
   const params = await searchParams;
-  const placed = typeof params.placed === "string" ? params.placed : "";
+  const orderNo = typeof params.order === "string" ? params.order : typeof params.placed === "string" ? params.placed : "";
+  const result = typeof params.result === "string" ? RESULT_TEXT[params.result] : undefined;
 
+  await expireUnpaidOrders();
   await connectDB();
   const [orders, info] = await Promise.all([
     OrderModel.find({ userId: me.id }).sort({ createdAt: -1 }).limit(100).lean(),
@@ -23,11 +36,19 @@ export default async function AccountOrdersPage({ searchParams }: PageProps<"/ac
 
   return (
     <>
-      <PageTitle title="我的訂單" desc="您在承禾生活科技官網的訂單。選擇銀行轉帳的訂單，轉帳後請回報帳號末五碼。" />
-      {placed && (
-        <div className="mb-5 rounded-2xl border border-green-200 bg-green-50 px-5 py-4 text-sm text-green-800" role="status">
-          <p className="font-bold">訂單已成立，謝謝您的購買！</p>
-          <p className="mt-1">訂單編號 {placed}。選擇銀行轉帳的話，請依下方的匯款資訊完成轉帳並回報末五碼；我們出貨後會在這裡更新狀態和物流單號。</p>
+      <PageTitle title="我的訂單" desc="您在承禾生活科技官網的訂單、付款和物流狀態。" />
+      {result && (
+        <div
+          className={`mb-5 rounded-2xl border px-5 py-4 text-sm ${
+            result.tone === "ok" ? "border-green-200 bg-green-50 text-green-800" : "border-amber-200 bg-amber-50 text-amber-800"
+          }`}
+          role="status"
+        >
+          <p className="font-bold">
+            {result.title}
+            {orderNo && <span className="ml-2 font-normal tabular-nums">訂單編號 {orderNo}</span>}
+          </p>
+          <p className="mt-1">{result.text}</p>
         </div>
       )}
       {orders.length === 0 ? (
@@ -36,16 +57,25 @@ export default async function AccountOrdersPage({ searchParams }: PageProps<"/ac
         <div className="m-stagger-children flex flex-col gap-4">
           {orders.map((o) => {
             const view = toOrderView(o);
+            const unpaid = view.paymentStatus !== "paid" && view.status === "pending";
             return (
               <OrderCard
                 key={view.id}
                 order={view}
                 extra={
-                  view.paymentMethod === "transfer" && view.paymentStatus !== "paid" && view.status !== "cancelled" ? (
+                  unpaid && isEcpayPayment(view.paymentMethod) ? (
+                    <EcpayPayPanel order={view} />
+                  ) : unpaid && view.paymentMethod === "transfer" ? (
+                    // 舊的銀行轉帳訂單
                     <TransferPanel orderId={view.id} total={view.total} reported={view.transferLast5} bank={info.bank} />
                   ) : undefined
                 }
-                actions={view.status === "pending" ? <CancelOrderButton orderId={view.id} orderNo={view.orderNo} /> : undefined}
+                actions={
+                  // 已付款的線上訂單不能自己取消（要退款），請聯絡我們
+                  view.status === "pending" && !(view.paymentStatus === "paid" && isEcpayPayment(view.paymentMethod)) ? (
+                    <CancelOrderButton orderId={view.id} orderNo={view.orderNo} />
+                  ) : undefined
+                }
               />
             );
           })}

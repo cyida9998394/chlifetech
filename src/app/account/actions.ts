@@ -252,16 +252,17 @@ export async function updateShippingInfo(
   formData: FormData,
 ): Promise<ActionResult> {
   const me = await requireUser();
+  // 只改收件人和電話；7-11 門市是結帳時用電子地圖選的，不在這裡改
   const { info, error } = cleanShippingInfo({
     recipientName: formData.get("recipientName"),
     phone: formData.get("phone"),
-    address: formData.get("address"),
-    cvsBrand: formData.get("cvsBrand"),
-    cvsStore: formData.get("cvsStore"),
   });
   if (error) return { ok: false, message: error };
   await connectDB();
-  await UserModel.updateOne({ _id: me.id }, { shippingInfo: info });
+  await UserModel.updateOne(
+    { _id: me.id },
+    { $set: { "shippingInfo.recipientName": info.recipientName, "shippingInfo.phone": info.phone } },
+  );
   revalidatePath("/account", "layout");
   return { ok: true, message: "已儲存收件資料，結帳時會自動帶入。" };
 }

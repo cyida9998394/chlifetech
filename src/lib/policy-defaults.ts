@@ -54,8 +54,8 @@ export const DEFAULT_POLICIES: Record<PolicyKind, string> = {
 <h2>六、退款方式與時間</h2>
 <ul>
 <li><p>我們收到退貨並確認無誤後，會在 {退款天數} 個工作天內完成退款。</p></li>
-<li><p>銀行轉帳與到店付款的訂單，會請您提供銀行帳戶，以匯款方式退款。</p></li>
-<li><p>信用卡付款的訂單（未來開放），會以刷退的方式退回原信用卡，實際入帳時間依各發卡銀行作業為準。</p></li>
+<li><p>信用卡付款的訂單，會以刷退的方式退回原信用卡，實際入帳時間依各發卡銀行作業為準。</p></li>
+<li><p>ATM 轉帳、超商代碼繳費或到店付款的訂單，會請您提供銀行帳戶，以匯款方式退款。</p></li>
 </ul>
 <h2>七、聯絡我們</h2>
 <p>對退換貨有任何問題，歡迎到<a href="/contact">聯絡我們</a>頁面查看客服方式，我們會盡快回覆您。</p>`,
@@ -82,7 +82,7 @@ export const DEFAULT_POLICIES: Record<PolicyKind, string> = {
 <ul>
 <li><p><strong>期間</strong>：會員帳號存續期間，或為完成上述目的所需的期間；依法令（例如商業會計法）需保存的資料，依規定期間保存。</p></li>
 <li><p><strong>地區</strong>：臺灣，以及下列協力廠商的伺服器所在地區。</p></li>
-<li><p><strong>對象</strong>：本公司，以及為提供服務而受託處理資料的協力廠商，包括物流業者、網站主機服務（Vercel）、雲端資料庫（MongoDB Atlas）、電子郵件寄送服務（Google Gmail）與網站分析服務（Google Analytics）；未來開放線上付款時，也包括金流服務業者。</p></li>
+<li><p><strong>對象</strong>：本公司，以及為提供服務而受託處理資料的協力廠商，包括金流與物流服務（綠界科技，處理線上付款與 7-ELEVEN 取貨，信用卡資料由綠界直接處理，本公司不會取得您的卡號）、網站主機服務（Vercel）、雲端資料庫（MongoDB Atlas）、電子郵件寄送服務（Google Gmail）與網站分析服務（Google Analytics）。</p></li>
 <li><p><strong>方式</strong>：以電子或書面方式，在上述目的範圍內合理利用。</p></li>
 </ul>
 <h2>四、我們不會出售您的資料</h2>

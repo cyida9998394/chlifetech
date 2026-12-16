@@ -131,9 +131,9 @@ export function isOnSale(p: { price: number; originalPrice?: number | null }) {
   return !!p.originalPrice && p.originalPrice > p.price && p.price > 0;
 }
 
-// 購買方式：在官網買（加入購物車、銀行轉帳或到店付款）或直接到蝦皮買
+// 購買方式：在官網買（加入購物車、綠界線上付款）或直接到蝦皮買
 export const PURCHASE_MODES = [
-  { value: "website", label: "在官網購買", hint: "加入購物車、銀行轉帳" },
+  { value: "website", label: "在官網購買", hint: "加入購物車、線上付款" },
   { value: "shopee", label: "到蝦皮購買", hint: "按鈕直接連到蝦皮" },
 ] as const;
 

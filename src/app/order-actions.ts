@@ -13,71 +13,62 @@ import { newOrderNo, reserveStock, restoreStock, stockLineOf } from "@/lib/order
 import { CartItemModel } from "@/models/cart-item";
 import { OrderModel } from "@/models/order";
 import { UserModel } from "@/models/user";
-import { findDelivery } from "@/lib/delivery";
+import { STOREFRONT_CVS_BRAND } from "@/lib/delivery";
+import { ecpayDisabledReason } from "@/lib/ecpay/config";
 import {
-  CVS_BRANDS,
-  MAX_ADDRESS,
+  CREDIT_PAY_HOURS,
   MAX_ORDER_NOTE,
-  MAX_RECIPIENT_NAME,
+  PAYMENT_METHODS,
   MAX_STORE,
+  findPaymentMethod,
+  isValidCvsReceiverName,
   isValidLast5,
-  isValidPhone,
-  isValidPreferredDate,
-  preferredTimeOf,
-  paymentMethodsFor,
+  normalizeMobile,
   shippingFee,
 } from "@/lib/order-options";
 
 export type OrderResult = { ok: boolean; message: string; orderNo?: string };
 
 export type CheckoutInput = {
-  method: string;
   recipientName: string;
   phone: string;
-  address: string;
-  cvsBrand: string;
-  cvsStore: string;
+  // 綠界電子地圖選的 7-11 門市
+  storeId: string;
+  storeName: string;
+  storeAddress: string;
+  storeOutSide: boolean;
   note: string;
-  // transfer = 銀行轉帳、store = 到店付款（只有門市自取可以選）
+  // credit 信用卡、atm ATM 轉帳、cvs_code 超商代碼（都透過綠界）
   paymentMethod: string;
-  // 希望到貨日期 YYYY-MM-DD，空字串 = 不指定
-  preferredDate?: string;
-  // 希望到貨時段（只有宅配）：morning / afternoon，空字串 = 不指定
-  preferredTime?: string;
   // 勾選時把這次的收件資料存成會員的預設收件資料
   saveAsDefault?: boolean;
 };
 
-// 結帳：檢查購物車、扣庫存、建立訂單（銀行轉帳或到店付款）、清空購物車
+// 結帳：檢查購物車、扣庫存、建立訂單（待付款）、清空購物車；之後畫面會帶會員到綠界付款
 export async function placeOrder(input: CheckoutInput): Promise<OrderResult> {
   const me = await getCurrentUser();
   if (!me) return { ok: false, message: "請先登入會員。" };
   if (me.role === "admin") return { ok: false, message: "管理者帳號不能下單。" };
   const closed = await shopClosedMessage();
   if (closed) return { ok: false, message: closed };
+  const disabled = ecpayDisabledReason();
+  if (disabled) return { ok: false, message: disabled };
 
-  const delivery = findDelivery(input.method);
   const recipientName = String(input.recipientName ?? "").trim();
-  const phone = String(input.phone ?? "").trim();
-  const address = String(input.address ?? "").trim();
-  const cvsBrand = CVS_BRANDS.find((b) => b.value === input.cvsBrand)?.value ?? "";
-  const cvsStore = String(input.cvsStore ?? "").trim();
+  const phone = normalizeMobile(String(input.phone ?? "").trim());
+  const storeId = String(input.storeId ?? "").trim();
+  const storeName = String(input.storeName ?? "").trim().slice(0, MAX_STORE);
+  const storeAddress = String(input.storeAddress ?? "").trim().slice(0, 80);
   const note = String(input.note ?? "").trim();
-  const preferredDate = String(input.preferredDate ?? "").trim();
+  const payment = findPaymentMethod(input.paymentMethod);
 
-  if (!delivery) return { ok: false, message: "請選擇配送方式。" };
-  const payment = paymentMethodsFor(delivery.value).find((p) => p.value === input.paymentMethod);
   if (!payment) return { ok: false, message: "請選擇付款方式。" };
-  if (!recipientName || recipientName.length > MAX_RECIPIENT_NAME) return { ok: false, message: "請輸入收件人姓名。" };
-  if (!isValidPhone(phone)) return { ok: false, message: "請輸入正確的聯絡電話，例如 0912-345-678。" };
-  if (delivery.value === "home" && (address.length < 6 || address.length > MAX_ADDRESS)) {
-    return { ok: false, message: "請輸入完整的收件地址。" };
+  if (!isValidCvsReceiverName(recipientName)) {
+    return { ok: false, message: "收件人姓名請填真實姓名：中文 2～5 個字，或英文 4～10 個字母（7-11 取貨要核對身分）。" };
   }
-  if (delivery.value === "cvs" && (!cvsBrand || !cvsStore || cvsStore.length > MAX_STORE)) {
-    return { ok: false, message: "請選擇超商並輸入門市名稱或店號。" };
-  }
+  if (!phone) return { ok: false, message: "請輸入手機號碼（09 開頭 10 碼），商品到店時 7-11 會傳簡訊通知。" };
+  if (!/^\d{5,7}$/.test(storeId) || !storeName) return { ok: false, message: "請選擇取貨的 7-11 門市。" };
   if (note.length > MAX_ORDER_NOTE) return { ok: false, message: `備註最多 ${MAX_ORDER_NOTE} 個字。` };
-  if (!isValidPreferredDate(preferredDate)) return { ok: false, message: "希望到貨日期不在可以選的範圍內，請重新選擇。" };
 
   // 用最新的價格和庫存再檢查一次購物車
   const lines = await getCartLines(me.id);
@@ -97,7 +88,7 @@ export async function placeOrder(input: CheckoutInput): Promise<OrderResult> {
   }
 
   const subtotal = lines.reduce((sum, l) => sum + l.price * l.quantity, 0);
-  const fee = shippingFee(await getShippingSettings(), delivery.value, subtotal);
+  const fee = shippingFee(await getShippingSettings(), "cvs", subtotal);
   try {
     await connectDB();
     const order = await OrderModel.create({
@@ -121,31 +112,35 @@ export async function placeOrder(input: CheckoutInput): Promise<OrderResult> {
       total: subtotal + fee,
       paymentMethod: payment.value,
       paymentStatus: "unpaid",
+      // 還沒付款（或還沒取號）的話，這個時間後自動取消；ATM／超商代碼取號後會改成繳費期限
+      payExpireAt: new Date(Date.now() + CREDIT_PAY_HOURS * 60 * 60 * 1000),
+      ecpay: { tradeNos: [] },
       delivery: {
-        method: delivery.value,
+        method: "cvs",
         recipientName,
         phone,
-        address: delivery.value === "home" ? address : "",
-        cvsBrand: delivery.value === "cvs" ? cvsBrand : "",
-        cvsStore: delivery.value === "cvs" ? cvsStore : "",
-        preferredDate,
-        preferredTime: delivery.value === "home" ? preferredTimeOf(input.preferredTime) : "",
+        address: "",
+        cvsBrand: STOREFRONT_CVS_BRAND,
+        cvsStore: storeName,
+        cvsStoreId: storeId,
+        cvsAddress: storeAddress,
+        cvsOutSide: Boolean(input.storeOutSide),
+        preferredDate: "",
+        preferredTime: "",
       },
       note,
       status: "pending",
       statusHistory: [{ status: "pending", by: me.nickname }],
     });
     await CartItemModel.deleteMany({ userId: me.id });
-    // 下次結帳預設用這次的配送方式；有勾選的話也更新預設收件資料（只改這次用到的欄位）
-    const update: Record<string, string> = { deliveryMethod: delivery.value };
+    const update: Record<string, string> = { deliveryMethod: "cvs" };
     if (input.saveAsDefault) {
       update["shippingInfo.recipientName"] = recipientName;
       update["shippingInfo.phone"] = phone;
-      if (delivery.value === "home") update["shippingInfo.address"] = address;
-      else if (delivery.value === "cvs") {
-        update["shippingInfo.cvsBrand"] = cvsBrand;
-        update["shippingInfo.cvsStore"] = cvsStore;
-      }
+      update["shippingInfo.cvsBrand"] = STOREFRONT_CVS_BRAND;
+      update["shippingInfo.cvsStore"] = storeName;
+      update["shippingInfo.cvsStoreId"] = storeId;
+      update["shippingInfo.cvsAddress"] = storeAddress;
     }
     await UserModel.updateOne({ _id: me.id }, { $set: update });
 
@@ -159,7 +154,7 @@ export async function placeOrder(input: CheckoutInput): Promise<OrderResult> {
         console.error(`訂單 ${order.orderNo} 的成立通知信寄送失敗：`, error);
       }
     });
-    return { ok: true, message: "訂單已成立。", orderNo: order.orderNo };
+    return { ok: true, message: "訂單已成立，前往付款。", orderNo: order.orderNo };
   } catch (error) {
     // 建立訂單失敗時把庫存補回去
     await restoreStock(lines);
@@ -177,10 +172,20 @@ export async function cancelMyOrder(orderId: string): Promise<OrderResult> {
   await connectDB();
   // 只有「待出貨」可以取消；用條件更新避免和管理者同時改狀態
   const order = await OrderModel.findOneAndUpdate(
-    { _id: orderId, userId: me.id, status: "pending" },
-    { $set: { status: "cancelled" }, $push: { statusHistory: { status: "cancelled", by: me.nickname } } },
+    {
+      _id: orderId,
+      userId: me.id,
+      status: "pending",
+      // 已經線上付款的訂單要退款，不能自己取消
+      $or: [{ paymentStatus: { $ne: "paid" } }, { paymentMethod: { $nin: PAYMENT_METHODS.map((p) => p.value) } }],
+    },
+    {
+      $set: { status: "cancelled" },
+      $unset: { payExpireAt: 1 },
+      $push: { statusHistory: { status: "cancelled", by: me.nickname } },
+    },
   );
-  if (!order) return { ok: false, message: "這筆訂單已經出貨或取消，不能再取消。" };
+  if (!order) return { ok: false, message: "這筆訂單已經出貨、取消或已經付款，不能自己取消；已付款的訂單請聯絡我們辦理退款。" };
   await restoreStock(order.items.map(stockLineOf));
 
   revalidatePath("/account", "layout");

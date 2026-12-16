@@ -30,6 +30,9 @@ export type OrderView = {
     address: string;
     cvsBrand: string;
     cvsStore: string;
+    // 綠界電子地圖選的門市店號、地址
+    cvsStoreId: string;
+    cvsAddress: string;
     // 希望到貨日期、時段（選填）
     preferredDate: string;
     preferredTime: string;
@@ -42,6 +45,19 @@ export type OrderView = {
   transferLast5: string;
   // 人工訂單的 LINE ID
   lineId: string;
+  // 綠界付款資料（ATM 帳號、超商代碼、繳費期限）
+  ecpay: {
+    bankCode: string;
+    vAccount: string;
+    paymentNo: string;
+    expireAt: Date | string | null;
+    simulatePaid: boolean;
+    paidAfterCancel: boolean;
+  };
+  // 沒付款的話，什麼時候自動取消
+  payExpireAt: Date | string | null;
+  // 7-11 交貨便
+  logistics: { created: boolean; statusMessage: string; statusAt: Date | string | null };
 };
 
 const STATUS_BADGE: Record<string, string> = {
@@ -63,7 +79,8 @@ export default function OrderCard({
   extra?: React.ReactNode;
 }) {
   const d = order.delivery;
-  const showPaymentStatus = (order.paymentMethod === "transfer" || order.paymentMethod === "store") && order.status !== "cancelled";
+  // 已取消的訂單通常不顯示付款狀態；但取消後才收到付款（要退款）的要顯示「已付款」
+  const showPaymentStatus = order.paymentMethod !== "cod" && (order.status !== "cancelled" || order.paymentStatus === "paid");
   return (
     <article className="rounded-2xl border border-line bg-white p-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -113,7 +130,7 @@ export default function OrderCard({
             <dt className="inline text-ink/50">配送：</dt>
             <dd className="inline">
               {d.method === "cvs"
-                ? `超商取貨（${cvsBrandLabel(d.cvsBrand)} ${d.cvsStore}）`
+                ? `超商取貨（${cvsBrandLabel(d.cvsBrand)} ${d.cvsStore}${d.cvsStoreId ? `門市・店號 ${d.cvsStoreId}` : ""}）`
                 : d.method === "pickup"
                   ? `門市自取${d.address ? `（${d.address}）` : ""}`
                   : `宅配到府（${d.address}）`}
@@ -160,10 +177,25 @@ export default function OrderCard({
               )}
             </dd>
           </div>
+          {d.cvsAddress && (
+            <div>
+              <dt className="inline text-ink/50">門市地址：</dt>
+              <dd className="inline">{d.cvsAddress}</dd>
+            </div>
+          )}
           {order.trackingNo && (
             <div>
-              <dt className="inline text-ink/50">物流單號：</dt>
+              <dt className="inline text-ink/50">{order.logistics.created ? "交貨便代碼：" : "物流單號："}</dt>
               <dd className="inline font-medium text-ink select-all">{order.trackingNo}</dd>
+            </div>
+          )}
+          {order.logistics.statusMessage && (
+            <div>
+              <dt className="inline text-ink/50">物流狀態：</dt>
+              <dd className="inline font-medium text-brand-navy">
+                {order.logistics.statusMessage}
+                {order.logistics.statusAt && <span className="ml-1.5 text-xs font-normal text-ink/45">{formatDate(new Date(order.logistics.statusAt))}</span>}
+              </dd>
             </div>
           )}
           {order.note && (
@@ -222,6 +254,8 @@ export function toOrderView(o: {
     address?: string | null;
     cvsBrand?: string | null;
     cvsStore?: string | null;
+    cvsStoreId?: string | null;
+    cvsAddress?: string | null;
     preferredDate?: string | null;
     preferredTime?: string | null;
   } | null;
@@ -231,6 +265,16 @@ export function toOrderView(o: {
   paymentStatus?: string | null;
   transferLast5?: string | null;
   lineId?: string | null;
+  ecpay?: {
+    bankCode?: string | null;
+    vAccount?: string | null;
+    paymentNo?: string | null;
+    expireAt?: Date | null;
+    simulatePaid?: boolean | null;
+    paidAfterCancel?: boolean | null;
+  } | null;
+  payExpireAt?: Date | null;
+  logistics?: { logisticsId?: string | null; statusMessage?: string | null; statusAt?: Date | null } | null;
 }): OrderView {
   const d = o.delivery;
   return {
@@ -259,6 +303,8 @@ export function toOrderView(o: {
       address: d?.address ?? "",
       cvsBrand: d?.cvsBrand ?? "",
       cvsStore: d?.cvsStore ?? "",
+      cvsStoreId: d?.cvsStoreId ?? "",
+      cvsAddress: d?.cvsAddress ?? "",
       preferredDate: d?.preferredDate ?? "",
       preferredTime: d?.preferredTime ?? "",
     },
@@ -268,5 +314,19 @@ export function toOrderView(o: {
     paymentStatus: o.paymentStatus === "paid" ? "paid" : "unpaid",
     transferLast5: o.transferLast5 ?? "",
     lineId: o.lineId ?? "",
+    ecpay: {
+      bankCode: o.ecpay?.bankCode ?? "",
+      vAccount: o.ecpay?.vAccount ?? "",
+      paymentNo: o.ecpay?.paymentNo ?? "",
+      expireAt: o.ecpay?.expireAt ?? null,
+      simulatePaid: Boolean(o.ecpay?.simulatePaid),
+      paidAfterCancel: Boolean(o.ecpay?.paidAfterCancel),
+    },
+    payExpireAt: o.payExpireAt ?? null,
+    logistics: {
+      created: Boolean(o.logistics?.logisticsId),
+      statusMessage: o.logistics?.statusMessage ?? "",
+      statusAt: o.logistics?.statusAt ?? null,
+    },
   };
 }

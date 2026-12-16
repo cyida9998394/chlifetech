@@ -180,7 +180,7 @@ export default function CartList({
           </button>
         )}
         <p className="text-xs leading-relaxed text-ink/50">
-          {canCheckout ? "付款方式：銀行轉帳。" : "有商品目前無法購買，請先調整數量或移除，才能結帳。"}
+          {canCheckout ? "7-11 取貨・付款方式：信用卡、ATM 轉帳或超商代碼（綠界科技）。" : "有商品目前無法購買，請先調整數量或移除，才能結帳。"}
         </p>
       </div>
     </div>

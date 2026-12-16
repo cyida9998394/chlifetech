@@ -4,7 +4,7 @@ import type { SiteInfo } from "@/lib/site-info-types";
 import { deliveryLabel } from "@/lib/delivery";
 import { BRAND, BRAND_SOFT, NAVY, SIGNATURE_TEXT, SITE_URL, emailLayout, escapeHtml } from "@/lib/email-layout";
 import { sendMail } from "@/lib/mailer";
-import { PREFERRED_DATE_NOTICE, cvsBrandLabel, paymentMethodLabel, preferredTimeLabel } from "@/lib/order-options";
+import { PREFERRED_DATE_NOTICE, cvsBrandLabel, isEcpayPayment, paymentMethodLabel, preferredTimeLabel } from "@/lib/order-options";
 
 export type OrderEmailData = {
   orderNo: string;
@@ -62,7 +62,7 @@ function preferredText(d: OrderEmailData["delivery"]) {
 }
 
 function deliveryText(d: OrderEmailData["delivery"], PICKUP_STORE: SiteInfo["pickup"]) {
-  if (d.method === "cvs") return `${deliveryLabel(d.method)}（${cvsBrandLabel(d.cvsBrand)} ${d.cvsStore}）`;
+  if (d.method === "cvs") return `${deliveryLabel(d.method)}（${cvsBrandLabel(d.cvsBrand)} ${d.cvsStore}${d.cvsBrand === "711" ? "門市" : ""}）`;
   if (d.method === "pickup") return `${deliveryLabel(d.method)}${PICKUP_STORE.address ? `（${PICKUP_STORE.address}）` : ""}`;
   return `${deliveryLabel(d.method)}（${d.address}）`;
 }
@@ -82,6 +82,12 @@ function orderEmail(o: OrderEmailData, info: SiteInfo) {
   const ordersUrl = `${SITE_URL}/account/orders`;
   const d = o.delivery;
   const isTransfer = o.paymentMethod === "transfer";
+  // 綠界線上付款：信用卡要在綠界付款頁完成；ATM／超商代碼取號後另外寄繳費資訊
+  const onlineNote = !isEcpayPayment(o.paymentMethod)
+    ? ""
+    : o.paymentMethod === "credit"
+      ? "如果還沒完成刷卡，可以到官網「我的訂單」按「繼續付款」。付款完成後會再寄一封付款成功通知。"
+      : "轉帳帳號／繳費代碼會在您於綠界付款頁取號後另外寄給您，也可以在官網「我的訂單」查看。逾期未付款，訂單會自動取消。";
   const deadline = payDeadline(o.createdAt, BANK_ACCOUNT);
 
   // ---- 純文字版（收信軟體不顯示 HTML 時用）
@@ -111,7 +117,9 @@ function orderEmail(o: OrderEmailData, info: SiteInfo) {
         ]
       : o.paymentMethod === "store"
         ? ["請於門市取貨時現場付款。"]
-        : []),
+        : onlineNote
+          ? [onlineNote]
+          : []),
     ...(d.method === "pickup" && PICKUP_STORE.hours ? [`取貨時間：${PICKUP_STORE.hours}`] : []),
     ...(o.note ? [`訂單備註：${o.note}`] : []),
     `查看訂單：${ordersUrl}`,
@@ -166,7 +174,9 @@ function orderEmail(o: OrderEmailData, info: SiteInfo) {
     </td></tr>`
     : o.paymentMethod === "store"
       ? `<tr><td style="padding:16px 32px 0"><p style="margin:0;padding:12px 16px;background:${BRAND_SOFT};border-radius:10px;font-size:14px;color:${NAVY}">付款方式：到店付款，請於門市取貨時現場付款。</p></td></tr>`
-      : "";
+      : onlineNote
+        ? `<tr><td style="padding:16px 32px 0"><p style="margin:0;padding:12px 16px;background:${BRAND_SOFT};border-radius:10px;font-size:14px;line-height:1.7;color:${NAVY}">付款方式：${escapeHtml(paymentMethodLabel(o.paymentMethod))}（綠界科技）<br>${escapeHtml(onlineNote)}</p></td></tr>`
+        : "";
 
   const rows = `
     <tr><td style="padding:16px 32px 0">
