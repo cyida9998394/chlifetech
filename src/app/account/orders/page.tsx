@@ -25,7 +25,7 @@ export default async function AccountOrdersPage({ searchParams }: PageProps<"/ac
   if (me.role === "admin") redirect("/account");
   const params = await searchParams;
   const orderNo = typeof params.order === "string" ? params.order : typeof params.placed === "string" ? params.placed : "";
-  const result = typeof params.result === "string" ? RESULT_TEXT[params.result] : undefined;
+  const resultKey = typeof params.result === "string" ? params.result : "";
 
   await expireUnpaidOrders();
   await connectDB();
@@ -33,6 +33,15 @@ export default async function AccountOrdersPage({ searchParams }: PageProps<"/ac
     OrderModel.find({ userId: me.id }).sort({ createdAt: -1 }).limit(100).lean(),
     getSiteInfo(),
   ]);
+
+  // 提示依訂單「現在」的狀態顯示：已付款就只顯示付款成功，已取消就不顯示
+  const target = orderNo ? orders.find((o) => o.orderNo === orderNo) : undefined;
+  const result =
+    !resultKey || target?.status === "cancelled"
+      ? undefined
+      : target?.paymentStatus === "paid" && resultKey !== "disabled"
+        ? RESULT_TEXT.paid
+        : RESULT_TEXT[resultKey];
 
   return (
     <>
