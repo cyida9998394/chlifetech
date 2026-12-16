@@ -12,6 +12,7 @@ import {
   STORY_MIN_LENGTH,
   isStoryIndustry,
   isStoryStatus,
+  isYoutubeUrl,
   type StoryIndustry,
   type StoryStatus,
 } from "@/lib/workplace-story-options";
@@ -137,7 +138,7 @@ export async function getPublicStories(limit = 30) {
   const rows = await WorkplaceStoryModel.find({ isPublic: true })
     .sort({ publishedAt: -1, createdAt: -1 })
     .limit(limit)
-    .select({ storyNo: 1, industry: 1, industryOther: 1, publicContent: 1, publishedAt: 1, createdAt: 1 })
+    .select({ storyNo: 1, industry: 1, industryOther: 1, publicContent: 1, publishedAt: 1, createdAt: 1, youtubeUrl: 1, episodeNumber: 1 })
     .lean();
   return rows.map((r) => ({
     id: r._id.toString(),
@@ -146,6 +147,9 @@ export async function getPublicStories(limit = 30) {
     industryOther: r.industryOther ?? "",
     content: r.publicContent ?? "",
     date: r.publishedAt ?? r.createdAt,
+    // 只給合法的 YouTube 網址（後台存檔時已檢查，這裡再擋一次）
+    youtubeUrl: r.youtubeUrl && isYoutubeUrl(r.youtubeUrl) ? r.youtubeUrl : "",
+    episode: r.episodeNumber ?? "",
   }));
 }
 
