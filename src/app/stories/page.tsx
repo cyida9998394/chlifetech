@@ -129,6 +129,8 @@ export default async function StoriesPage() {
                   industry={industryLabel(s.industry, s.industryOther)}
                   date={taipeiDate(s.date)}
                   content={s.content}
+                  youtubeUrl={s.youtubeUrl}
+                  episode={s.episode}
                 />
               ))}
             </div>
