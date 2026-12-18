@@ -2,7 +2,7 @@ import "server-only";
 import { connectDB } from "@/lib/db";
 import { OrderModel } from "@/models/order";
 import { checkMacValue, verifyCheckMac } from "@/lib/ecpay/check-mac";
-import { browserReturnUrl, callbackUrl, ecpayDate, ecpayUrls, logisticsKeys, newTradeNo, parseEcpayDate, sender } from "@/lib/ecpay/config";
+import { browserReturnUrl, callbackUrl, ecpayDate, ecpayDisabledReason, ecpayUrls, logisticsKeys, newTradeNo, parseEcpayDate, sender } from "@/lib/ecpay/config";
 
 // 7-11 交貨便（C2C）
 const SUB_TYPE = "UNIMARTC2C";
@@ -35,6 +35,8 @@ function parseReply(text: string) {
 
 // 建立 7-11 交貨便寄件單（後台按鈕）：只有已付款、7-11 取貨、還沒建立過的官網訂單
 export async function createShipment(orderId: string) {
+  const disabled = ecpayDisabledReason();
+  if (disabled) return { ok: false as const, message: disabled };
   await connectDB();
   const order = await OrderModel.findById(orderId);
   if (!order) return { ok: false as const, message: "找不到這筆訂單。" };

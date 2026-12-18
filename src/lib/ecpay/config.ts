@@ -14,7 +14,8 @@ const STAGE_LOGISTICS = { merchantId: "2000933", hashKey: "XBERn1YOvpM9nfZc", ha
 export type EcpayKeys = { merchantId: string; hashKey: string; hashIV: string };
 
 export function ecpayMode(): "stage" | "production" {
-  return process.env.ECPAY_MODE === "production" ? "production" : "stage";
+  // 容許前後空白、大小寫不同（例如 "Production "）
+  return process.env.ECPAY_MODE?.trim().toLowerCase() === "production" ? "production" : "stage";
 }
 
 export function isStage() {
