@@ -15,7 +15,7 @@ export type EcpayKeys = { merchantId: string; hashKey: string; hashIV: string };
 
 export function ecpayMode(): "stage" | "production" {
   // 容許前後空白、大小寫不同（例如 "Production "）
-  return process.env.ECPAY_MODE?.trim().toLowerCase() === "production" ? "production" : "stage";
+  return process.env.ECPAY_MODE?.replace(/["'\s]/g, "").toLowerCase() === "production" ? "production" : "stage";
 }
 
 export function isStage() {
