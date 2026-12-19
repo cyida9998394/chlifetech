@@ -8,6 +8,8 @@ const orderItemSchema = new Schema(
     productNo: { type: String, default: "" },
     name: { type: String, required: true },
     variantName: { type: String, default: "" },
+    // 款式底下的顏色；沒有分顏色時是空字串
+    colorName: { type: String, default: "" },
     customColor: { type: String, default: "" },
     imageUrl: { type: String, default: "" },
     price: { type: Number, required: true, min: 0 },

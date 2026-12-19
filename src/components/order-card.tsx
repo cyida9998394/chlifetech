@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { formatDate } from "@/components/admin/ui";
+import { specLabel } from "@/lib/product-options";
 import { cvsBrandLabel, orderStatusLabel, paymentMethodLabel, paymentStatusLabel, preferredTimeLabel } from "@/lib/order-options";
 
 export type OrderView = {
@@ -237,6 +238,7 @@ export function toOrderView(o: {
     productNo?: string | null;
     name: string;
     variantName?: string | null;
+    colorName?: string | null;
     customColor?: string | null;
     imageUrl?: string | null;
     price: number;
@@ -285,7 +287,7 @@ export function toOrderView(o: {
     items: o.items.map((i) => ({
       productNo: i.productNo ?? "",
       name: i.name,
-      variantName: i.variantName ?? "",
+      variantName: specLabel(i.variantName, i.colorName),
       customColor: i.customColor ?? "",
       imageUrl: i.imageUrl ?? "",
       price: i.price,

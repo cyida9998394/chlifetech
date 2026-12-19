@@ -18,6 +18,7 @@ export default function PurchasePanel({
   shopeeUrl,
   purchaseMode = "website",
   variantName,
+  colorName = "",
   customColor,
   stock,
   preview,
@@ -35,6 +36,8 @@ export default function PurchasePanel({
   purchaseMode?: "website" | "shopee";
   // 沒有分顏色時是空字串
   variantName: string;
+  // 款式底下的顏色；沒有分顏色時是空字串
+  colorName?: string;
   customColor: string;
   // 這個顏色的庫存
   stock: number;
@@ -89,7 +92,7 @@ export default function PurchasePanel({
     setAdding(true);
     setMessage(null);
     try {
-      const res = await addToCart({ productId, variantName, customColor, options, quantity: qty, deliveryMethod: delivery });
+      const res = await addToCart({ productId, variantName, colorName, customColor, options, quantity: qty, deliveryMethod: delivery });
       if (res.needLogin) {
         // 登入後回到這個產品頁
         router.push(`/login?next=${encodeURIComponent(window.location.pathname)}`);

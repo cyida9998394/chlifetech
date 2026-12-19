@@ -160,6 +160,7 @@ export default function ProductForm({ initial }: { initial?: ProductFormValues }
               specs: v.specs ?? "",
               customBaseUrl: v.customBaseUrl ?? "",
               customParts: v.customParts ?? [],
+              colors: (v.colors ?? []).filter((c) => c.name),
             })),
           variantType,
           longLeadTime: fd.get("longLeadTime") === "on",

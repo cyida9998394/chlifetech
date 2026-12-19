@@ -100,6 +100,7 @@ export async function placeOrder(input: CheckoutInput): Promise<OrderResult> {
         productNo: l.productNo,
         name: l.name,
         variantName: l.variantName,
+        colorName: l.colorName,
         customColor: l.customColor,
         options: l.options,
         optionsSurcharge: l.optionsSurcharge,

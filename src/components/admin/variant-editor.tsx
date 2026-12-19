@@ -12,12 +12,16 @@ import {
   MAX_VARIANT_SPECS,
   MAX_VARIANT_WEIGHT,
   type ProductVariant,
+  type VariantColor,
   type VariantType,
   variantTypeLabel,
 } from "@/lib/product-options";
 import { uploadProductImage } from "@/lib/upload-image";
 import GalleryEditor from "@/components/admin/gallery-editor";
 import CustomPartsEditor from "@/components/admin/custom-parts-editor";
+import { ORIGINAL_COLOR, STYLE_COLOR_OPTIONS, styleColorHex } from "@/lib/custom-colors";
+
+const isStyleColor = (name: string) => Boolean(styleColorHex(name));
 
 const inputClass =
   "rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink outline-none transition-colors focus:border-brand";
@@ -36,8 +40,16 @@ const toRow = (v: ProductVariant): Row => ({
   specs: v.specs ?? "",
   customBaseUrl: v.customBaseUrl ?? "",
   customParts: v.customParts ?? [],
+  // 只留固定清單裡的顏色（舊版留下的空白顏色直接略過）
+  colors: (v.colors ?? []).filter((c) => isStyleColor(c.name)),
   key: `v${nextKey++}`,
 });
+
+// 有分顏色時，款式的庫存是各顏色庫存的總和
+const stockOf = (r: Pick<ProductVariant, "stock" | "colors">) => {
+  const colors = (r.colors ?? []).filter((c) => isStyleColor(c.name));
+  return colors.length > 0 ? colors.reduce((sum, c) => sum + c.stock, 0) : r.stock;
+};
 
 // 產品選項清單（顏色或款式）：每個選項有名稱、庫存、照片（選填），顏色另外有色票；
 // 整份清單用 JSON 放進隱藏欄位送出
@@ -67,7 +79,7 @@ export default function VariantEditor({
 
   // 選項變動時通知表單；照片上傳要等一段時間，所以下面都用「最新的清單」來改，避免蓋掉上傳期間的其他修改
   useEffect(() => {
-    onChange?.(rows);
+    onChange?.(rows.map((r) => ({ ...r, stock: stockOf(r) })));
   }, [rows, onChange]);
 
   function patch(key: string, values: Partial<ProductVariant>) {
@@ -77,8 +89,13 @@ export default function VariantEditor({
   function add() {
     setRows((prev) => [
       ...prev,
-      toRow({ name: "", color: DEFAULT_COLORS[prev.length % DEFAULT_COLORS.length], stock: 0, imageUrl: "", gallery: [], size: "", weight: "", specs: "", customBaseUrl: "", customParts: [] }),
+      toRow({ name: "", color: DEFAULT_COLORS[prev.length % DEFAULT_COLORS.length], stock: 0, imageUrl: "", gallery: [], size: "", weight: "", specs: "", customBaseUrl: "", customParts: [], colors: [] }),
     ]);
+  }
+
+  // 款式底下的顏色
+  function patchColors(key: string, update: (colors: VariantColor[]) => VariantColor[]) {
+    setRows((prev) => prev.map((r) => (r.key === key ? { ...r, colors: update(r.colors ?? []) } : r)));
   }
 
   function remove(key: string) {
@@ -109,10 +126,11 @@ export default function VariantEditor({
   }
 
   const payload = JSON.stringify(
-    rows.map(({ name, color, stock, imageUrl, gallery, size, weight, specs, customBaseUrl, customParts }) => ({
+    rows.map(({ name, color, stock, imageUrl, gallery, size, weight, specs, customBaseUrl, customParts, colors }) => ({
       name,
       color,
-      stock,
+      stock: stockOf({ stock, colors: (colors ?? []).filter((c) => isStyleColor(c.name)) }),
+      colors: (colors ?? []).filter((c) => isStyleColor(c.name)),
       imageUrl,
       gallery,
       size,
@@ -168,19 +186,25 @@ export default function VariantEditor({
             required
             className={`${inputClass} min-w-0 flex-1 basis-32`}
           />
-          <label className="flex items-center gap-1.5 text-xs text-ink/60">
-            庫存
-            <input
-              type="number"
-              min={0}
-              max={MAX_STOCK}
-              step={1}
-              value={r.stock}
-              onChange={(e) => patch(r.key, { stock: Math.max(0, Math.floor(Number(e.target.value) || 0)) })}
-              aria-label={`${r.name || `這個${label}`}的庫存`}
-              className={`${inputClass} w-20`}
-            />
-          </label>
+          {(r.colors ?? []).some((c) => isStyleColor(c.name)) ? (
+            <span className="text-xs text-ink/60" title="各顏色庫存的總和">
+              庫存 <span className="tabular-nums font-medium text-ink">{stockOf(r)}</span>
+            </span>
+          ) : (
+            <label className="flex items-center gap-1.5 text-xs text-ink/60">
+              庫存
+              <input
+                type="number"
+                min={0}
+                max={MAX_STOCK}
+                step={1}
+                value={r.stock}
+                onChange={(e) => patch(r.key, { stock: Math.max(0, Math.floor(Number(e.target.value) || 0)) })}
+                aria-label={`${r.name || `這個${label}`}的庫存`}
+                className={`${inputClass} w-20`}
+              />
+            </label>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -235,6 +259,16 @@ export default function VariantEditor({
             >
               移除這個{label}的{isStyle ? "封面照" : "照片"}
             </button>
+          )}
+          {isStyle && (
+            <div className="basis-full border-t border-line/70 pt-2.5">
+              <p className="mb-2 text-xs font-medium text-ink/70">這個款式的顏色（選填）</p>
+              <ColorList
+                styleName={r.name}
+                colors={r.colors ?? []}
+                onChange={(update) => patchColors(r.key, update)}
+              />
+            </div>
           )}
           {isStyle && (
             <div className="grid basis-full gap-2 border-t border-line/70 pt-2.5 sm:grid-cols-2">
@@ -307,6 +341,141 @@ export default function VariantEditor({
           ＋ 新增{label}
         </button>
       )}
+    </div>
+  );
+}
+
+// 款式底下的顏色：從固定的顏色（原色＋線材八色）勾選，每個勾選的顏色填庫存、可以放照片
+function ColorList({
+  styleName,
+  colors,
+  onChange,
+}: {
+  styleName: string;
+  colors: VariantColor[];
+  onChange: (update: (colors: VariantColor[]) => VariantColor[]) => void;
+}) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const target = useRef<string | null>(null);
+  const [uploading, setUploading] = useState<string | null>(null);
+  const [error, setError] = useState("");
+
+  const set = (name: string, values: Partial<VariantColor>) =>
+    onChange((prev) => prev.map((c) => (c.name === name ? { ...c, ...values } : c)));
+
+  // 勾選時照固定順序插入（原色在最前面）
+  function toggle(option: { name: string; hex: string }, on: boolean) {
+    const order = (n: string) => STYLE_COLOR_OPTIONS.findIndex((c) => c.name === n);
+    onChange((prev) =>
+      on
+        ? [...prev.filter((c) => c.name !== option.name), { name: option.name, color: option.hex, stock: 0, imageUrl: "" }].sort(
+            (a, b) => order(a.name) - order(b.name),
+          )
+        : prev.filter((c) => c.name !== option.name),
+    );
+  }
+
+  async function upload(file: File) {
+    const name = target.current;
+    if (!name) return;
+    setError("");
+    setUploading(name);
+    const result = await uploadProductImage(file);
+    setUploading(null);
+    if (fileRef.current) fileRef.current.value = "";
+    if (result.url) set(name, { imageUrl: result.url });
+    else setError(result.error ?? "上傳失敗，請稍後再試。");
+  }
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <input
+        ref={fileRef}
+        type="file"
+        accept={IMAGE_ACCEPT}
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) upload(file);
+        }}
+      />
+      <p className="text-[11px] text-ink/45">
+        勾選這個款式有的顏色，每個顏色各自記庫存，客人選完款式再選顏色；都不勾就是不分顏色。顏色沒放照片的話，產品頁用款式的封面照。
+      </p>
+      {STYLE_COLOR_OPTIONS.map((option) => {
+        const c = colors.find((x) => x.name === option.name);
+        const isOriginal = option.name === ORIGINAL_COLOR;
+        return (
+          <div
+            key={option.name}
+            className={`flex min-h-11 flex-wrap items-center gap-2 rounded-lg px-2 py-1 ${c ? "bg-white ring-1 ring-line" : ""}`}
+          >
+            <label className="flex min-w-0 flex-1 basis-40 cursor-pointer items-center gap-2 text-sm text-ink">
+              <input
+                type="checkbox"
+                checked={Boolean(c)}
+                onChange={(e) => toggle(option, e.target.checked)}
+                aria-label={`${styleName}有${option.name}`}
+                className="accent-brand-navy"
+              />
+              {isOriginal ? (
+                <span className="rounded-full border border-ink/30 px-1.5 text-[10px] leading-5 text-ink/70">原色</span>
+              ) : (
+                <span className="h-5 w-5 shrink-0 rounded-full border border-ink/15" style={{ backgroundColor: option.hex }} />
+              )}
+              <span className={c ? "" : "text-ink/55"}>{option.name}</span>
+            </label>
+            {c && (
+              <>
+                <label className="flex items-center gap-1.5 text-xs text-ink/60">
+                  庫存
+                  <input
+                    type="number"
+                    min={0}
+                    max={MAX_STOCK}
+                    step={1}
+                    value={c.stock}
+                    onChange={(e) => set(c.name, { stock: Math.max(0, Math.floor(Number(e.target.value) || 0)) })}
+                    aria-label={`${c.name}的庫存`}
+                    className={`${inputClass} w-20 py-1.5`}
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    target.current = c.name;
+                    fileRef.current?.click();
+                  }}
+                  disabled={uploading !== null}
+                  title={c.imageUrl ? "更換這個顏色的照片" : "上傳這個顏色的照片（選填）"}
+                  className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-dashed border-ink/25 bg-white text-[10px] text-ink/50 hover:border-brand disabled:opacity-50"
+                >
+                  {c.imageUrl ? (
+                    <Image src={c.imageUrl} alt="" fill unoptimized sizes="36px" className="object-cover" />
+                  ) : uploading === c.name ? (
+                    "⋯"
+                  ) : (
+                    "照片"
+                  )}
+                </button>
+                {c.imageUrl ? (
+                  <button
+                    type="button"
+                    onClick={() => set(c.name, { imageUrl: "" })}
+                    aria-label={`移除${c.name}的照片`}
+                    className="w-14 text-left text-[11px] text-ink/40 hover:text-red-600"
+                  >
+                    移除照片
+                  </button>
+                ) : (
+                  <span className="w-14" />
+                )}
+              </>
+            )}
+          </div>
+        );
+      })}
+      {error && <p className="text-xs text-red-600">{error}</p>}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { placeOrder } from "@/app/order-actions";
 import type { CartLine } from "@/lib/cart";
+import { specLabel } from "@/lib/product-options";
 import {
   MAX_ORDER_NOTE,
   PAYMENT_METHODS,
@@ -239,7 +240,7 @@ export default function CheckoutForm({
               <span className="min-w-0 flex-1 text-sm">
                 <span className="block truncate text-ink">{l.name}</span>
                 <span className="block text-xs text-ink/50">
-                  {l.customColor ? `自訂 ${l.customColor.toUpperCase()}・` : l.variantName ? `${l.variantName}・` : ""}× {l.quantity}
+                  {l.customColor ? `自訂 ${l.customColor.toUpperCase()}・` : l.variantName ? `${specLabel(l.variantName, l.colorName)}・` : ""}× {l.quantity}
                 </span>
                 {l.options && <span className="block text-xs text-ink/50">配色：{l.options}</span>}
               </span>

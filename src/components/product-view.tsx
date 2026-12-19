@@ -5,7 +5,7 @@ import { ColorOptions, DEFAULT_CUSTOM_COLOR, ProductImages, type ColorSelection 
 import PurchasePanel from "@/components/purchase-panel";
 import ShareButton from "@/components/share-button";
 import Link from "next/link";
-import { CUSTOM_LEAD_DAYS, type CustomPart } from "@/lib/custom-colors";
+import { CUSTOM_LEAD_DAYS, ORIGINAL_COLOR, type CustomPart } from "@/lib/custom-colors";
 import type { ShippingSettings } from "@/lib/order-options";
 
 export type ProductViewData = {
@@ -34,6 +34,8 @@ export type ProductViewData = {
     // 客製配色：遮罩對齊的照片（空白 = 封面照）和換色部位
     customBaseUrl: string;
     customParts: CustomPart[];
+    // 款式底下再分顏色（沒有就是空的）
+    colors: { name: string; color: string; stock: number; imageUrl: string }[];
   }[];
   // 客製配色有開啟時才有值
   // orderable：開放客製款下單（關閉時只能配色看效果）
@@ -68,14 +70,28 @@ export default function ProductView({
   const { variants, customizer } = product;
   // 沒有顏色但有客製化時直接選自訂
   const [selected, setSelected] = useState<ColorSelection>(variants.length === 0 && customizer ? "custom" : 0);
+  // 第一次進來，第一個款式有分顏色時預設選第一個有庫存的顏色
+  const firstColors = variants[0]?.colors ?? [];
   const [customColor, setCustomColor] = useState(DEFAULT_CUSTOM_COLOR);
+  // 款式底下的顏色（選的是第幾個）；換款式時重選
+  const [colorIndex, setColorIndex] = useState(() => Math.max(0, firstColors.findIndex((c) => c.stock > 0)));
 
   const custom = selected === "custom" && customizer ? customizer : null;
   const variant = typeof selected === "number" ? variants[selected] : undefined;
   // 自訂顏色用總庫存；有選顏色用那個顏色的庫存
   const totalStock = variants.length > 0 ? variants.reduce((sum, v) => sum + v.stock, 0) : product.stock;
-  const stock = custom ? totalStock : variant ? variant.stock : product.stock;
-  const heroUrl = variant?.imageUrl || product.imageUrl;
+  const subColors = variant?.colors ?? [];
+  const subColor = subColors.length > 0 ? subColors[Math.min(colorIndex, subColors.length - 1)] : undefined;
+  const stock = custom ? totalStock : subColor ? subColor.stock : variant ? variant.stock : product.stock;
+
+  // 換款式時，預設選第一個還有庫存的顏色
+  function selectVariant(selection: ColorSelection) {
+    setSelected(selection);
+    const next = typeof selection === "number" ? variants[selection]?.colors ?? [] : [];
+    setColorIndex(Math.max(0, next.findIndex((c) => c.stock > 0)));
+  }
+  // 選到的顏色有自己的照片就用那張當主圖
+  const heroUrl = (!custom && subColor?.imageUrl) || variant?.imageUrl || product.imageUrl;
 
   // 客製配色在獨立的頁面選；產品頁只放入口（這個款式有設定換色部位才顯示）
   const canCustomize = Boolean(product.colorCustom && variant && variant.customParts.length > 0);
@@ -90,10 +106,11 @@ export default function ProductView({
           <ProductImages
             name={product.name}
             heroUrl={heroUrl}
-            heroAlt={variant ? `${product.name}（${variant.name}）` : product.name}
+            heroAlt={variant ? `${product.name}（${[variant.name, subColor?.name].filter(Boolean).join("・")}）` : product.name}
             gallery={gallery}
             customizer={custom}
             customColor={customColor}
+            featured={Boolean(!custom && subColor?.imageUrl && subColor.stock > 0)}
           />
         </div>
 
@@ -125,10 +142,49 @@ export default function ProductView({
             variantType={product.variantType}
             customizer={customizer}
             selected={selected}
-            onSelect={setSelected}
+            onSelect={selectVariant}
             customColor={customColor}
             onCustomColor={setCustomColor}
           />
+
+          {!custom && subColors.length > 0 && (
+            <div>
+              <div role="radiogroup" aria-label="選擇顏色" className="flex flex-wrap gap-2">
+                {subColors.map((c, i) => {
+                  const active = subColor?.name === c.name;
+                  return (
+                    <button
+                      key={c.name}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      aria-label={c.stock === 0 ? `${c.name}（缺貨）` : c.name}
+                      title={c.name}
+                      onClick={() => setColorIndex(i)}
+                      className={`relative h-10 rounded-full border-2 p-0.5 transition-colors ${c.name === ORIGINAL_COLOR ? "px-0.5" : "w-10"} ${
+                        active ? "border-brand-navy" : "border-transparent hover:border-ink/25"
+                      }`}
+                    >
+                      {c.name === ORIGINAL_COLOR ? (
+                        <span className="flex h-full items-center rounded-full border border-ink/25 bg-white px-3 text-xs font-medium text-ink">原色</span>
+                      ) : (
+                        <span className="block h-full w-full rounded-full border border-ink/15" style={{ backgroundColor: c.color }} />
+                      )}
+                      {c.stock === 0 && (
+                        <span className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                          <span className="h-px w-9 rotate-45 bg-ink/60" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-sm text-ink/60">
+                顏色：<span className="font-medium text-ink">{subColor?.name}</span>
+                {subColor && subColor.stock === 0 && <span className="ml-2 text-xs text-red-600">此顏色缺貨</span>}
+              </p>
+            </div>
+          )}
 
           {canCustomize && variant && (
             <div className="flex items-center justify-between gap-4 rounded-2xl border border-brand-navy/30 bg-gradient-to-r from-brand-soft/70 to-white px-5 py-4">
@@ -158,6 +214,7 @@ export default function ProductView({
             shopeeUrl={product.shopeeUrl}
             purchaseMode={product.purchaseMode}
             variantName={custom ? "" : (variant?.name ?? "")}
+            colorName={custom ? "" : (subColor?.name ?? "")}
             customColor={custom ? customColor : ""}
             stock={stock}
             preview={preview}

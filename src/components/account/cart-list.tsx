@@ -7,6 +7,7 @@ import { setDeliveryMethod, updateCartItem } from "@/app/cart-actions";
 import DeliveryOptions from "@/components/delivery-options";
 import type { DeliveryMethod } from "@/lib/delivery";
 import type { CartLine } from "@/lib/cart";
+import { specLabel } from "@/lib/product-options";
 
 // 購物車清單：改數量、移除、總計；結帳要等金流接上才開放
 export default function CartList({
@@ -103,7 +104,7 @@ export default function CartList({
                     {l.customColor && (
                       <span className="h-3 w-3 rounded-full border border-ink/20" style={{ backgroundColor: l.customColor }} />
                     )}
-                    規格：{l.customColor ? `自訂 ${l.customColor.toUpperCase()}` : l.variantName}
+                    規格：{l.customColor ? `自訂 ${l.customColor.toUpperCase()}` : specLabel(l.variantName, l.colorName)}
                   </p>
                 )}
                 {l.options && <p className="mt-0.5 text-xs text-ink/60">配色：{l.options}</p>}

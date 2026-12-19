@@ -8,12 +8,26 @@ import {
   MAX_VARIANT_NAME,
 } from "@/lib/product-options";
 
+// 款式底下的顏色
+const variantColorSchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: MAX_VARIANT_NAME },
+    color: { type: String, required: true, match: /^#[0-9a-fA-F]{6}$/ },
+    stock: { type: Number, required: true, min: 0, default: 0 },
+    imageUrl: { type: String, trim: true, default: "" },
+  },
+  { _id: false },
+);
+
 // 產品的顏色選項
 const variantSchema = new Schema({
   name: { type: String, required: true, trim: true, maxlength: MAX_VARIANT_NAME },
   // 色票，#rrggbb
   color: { type: String, required: true, match: /^#[0-9a-fA-F]{6}$/ },
+  // 有分顏色（colors）時是各顏色庫存的總和（存檔時自動計算）
   stock: { type: Number, required: true, min: 0, default: 0 },
+  // 款式底下再分顏色（選填），每個顏色各自記庫存
+  colors: { type: [variantColorSchema], default: [] },
   imageUrl: { type: String, trim: true, default: "" },
   // 這個顏色／款式的更多照片（封面之外）；選到這款時產品頁照片牆改顯示這些
   gallery: { type: [String], default: [] },

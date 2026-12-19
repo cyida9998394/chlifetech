@@ -43,8 +43,11 @@ export function ProductImages({
   gallery,
   customizer,
   customColor,
+  featured = false,
 }: {
   name: string;
+  // 選到有照片、有庫存的顏色：第一張放大、其他照片變淡
+  featured?: boolean;
   // 第一張大圖：選到的顏色的照片，沒有就用主圖
   heroUrl: string;
   heroAlt: string;
@@ -57,7 +60,7 @@ export function ProductImages({
   const single = extra.length === 0;
 
   const hero = (
-    <div className={tileClass}>
+    <div className={`${tileClass} transition-[aspect-ratio] duration-500 ${featured && !single ? "md:aspect-square" : ""}`}>
       {customizer ? (
         <ColorPreview
           baseUrl={customizer.baseUrl}
@@ -90,9 +93,12 @@ export function ProductImages({
       aria-label={`${name} 的產品照片`}
       className="-mx-6 flex snap-x snap-mandatory gap-2 overflow-x-auto px-6 pb-2 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 md:pb-0"
     >
-      <div className="w-[85%] shrink-0 snap-center md:w-auto">{hero}</div>
+      <div className={`w-[85%] shrink-0 snap-center md:w-auto ${featured ? "md:col-span-2" : ""}`}>{hero}</div>
       {extra.map((url, i) => (
-        <div key={url} className="w-[85%] shrink-0 snap-center md:w-auto">
+        <div
+          key={url}
+          className={`w-[85%] shrink-0 snap-center transition-opacity duration-500 md:w-auto ${featured ? "opacity-35 hover:opacity-100" : ""}`}
+        >
           <div className={tileClass}>
             <Image
               src={url}

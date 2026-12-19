@@ -25,6 +25,8 @@ async function requireMember(): Promise<{ id: string } | CartResult> {
 export async function addToCart(input: {
   productId: string;
   variantName: string;
+  // 款式底下的顏色（款式有分顏色時必填）
+  colorName?: string;
   customColor: string;
   // 客製配色：部位名稱 → 顏色名稱（沒有換色的部位不用傳）
   options?: Record<string, string>;
@@ -59,17 +61,30 @@ export async function addToCart(input: {
   if (customColor && !product.customizer?.enabled) return { ok: false, message: "這個產品沒有開放自訂顏色。" };
   const options = customColor ? { key: "", error: null } : resolveOptions(product, variantName, input.options);
   if (options.error) return { ok: false, message: options.error };
+  // 款式底下的顏色：客製配色、自訂顏色不分顏色；一般款式有分顏色時要選清單裡的
+  const subColors = customColor || options.key ? [] : (variants.find((v) => v.name === variantName)?.colors ?? []);
+  const colorName = subColors.length > 0 ? String(input.colorName ?? "") : "";
+  if (subColors.length > 0 && !subColors.some((c) => c.name === colorName)) {
+    return { ok: false, message: "請選擇顏色。" };
+  }
 
   // 自訂顏色用產品的總庫存計算；客製配色接單製作，不看庫存
   const stock = customColor
     ? availableStock({ ...product, variants: [] }, "")
     : options.key
       ? madeToOrderStock(product)
-      : availableStock(product, variantName);
+      : availableStock(product, variantName, colorName);
   const limit = Math.min(stock, MAX_CART_QUANTITY);
   if (limit <= 0) return { ok: false, message: "這個商品目前無法購買。" };
 
-  const key = { userId: me.id, productId: product._id, variantName: customColor ? "" : variantName, customColor, options: options.key };
+  const key = {
+    userId: me.id,
+    productId: product._id,
+    variantName: customColor ? "" : variantName,
+    colorName,
+    customColor,
+    options: options.key,
+  };
   const existing = await CartItemModel.findOne(key);
   const next = (existing?.quantity ?? 0) + quantity;
   if (next > limit) {
@@ -108,7 +123,7 @@ export async function updateCartItem(itemId: string, quantity: number): Promise<
         ? availableStock({ ...product, variants: [] }, "")
         : item.options
           ? madeToOrderStock(product)
-          : availableStock(product, item.variantName ?? "")
+          : availableStock(product, item.variantName ?? "", item.colorName ?? "")
       : 0;
     const limit = Math.min(stock, MAX_CART_QUANTITY);
     if (qty > limit) return { ok: false, message: limit > 0 ? `最多只能買 ${limit} 個。` : "這個商品目前無法購買。" };

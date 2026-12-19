@@ -63,6 +63,7 @@ export default async function EditProductPage({ params }: PageProps<"/admin/prod
               maskUrl: part.maskUrl ?? "",
               lift: part.lift ?? 1,
             })),
+            colors: (v.colors ?? []).map((c) => ({ name: c.name, color: c.color, stock: c.stock, imageUrl: c.imageUrl ?? "" })),
           })),
           variantType: product.variantType === "style" ? "style" : "color",
           longLeadTime: product.longLeadTime ?? false,

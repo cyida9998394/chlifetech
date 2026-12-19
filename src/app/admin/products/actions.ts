@@ -48,6 +48,7 @@ function imageIdsOf(p: {
         gallery?: string[] | null;
         customBaseUrl?: string | null;
         customParts?: { maskUrl?: string | null }[] | null;
+        colors?: { imageUrl?: string | null }[] | null;
       }[]
     | null;
   customizer?: { baseImageUrl?: string | null; maskImageUrl?: string | null } | null;
@@ -61,6 +62,7 @@ function imageIdsOf(p: {
       ...(v.gallery ?? []),
       v.customBaseUrl,
       ...(v.customParts ?? []).map((part) => part.maskUrl),
+      ...(v.colors ?? []).map((c) => c.imageUrl),
     ]),
     p.customizer?.baseImageUrl,
     p.customizer?.maskImageUrl,
@@ -86,6 +88,7 @@ async function removeUnusedImages(ids: Iterable<string>) {
         { "variants.gallery": url },
         { "variants.customBaseUrl": url },
         { "variants.customParts.maskUrl": url },
+        { "variants.colors.imageUrl": url },
         { "customizer.baseImageUrl": url },
         { "customizer.maskImageUrl": url },
       ],

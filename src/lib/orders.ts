@@ -9,6 +9,8 @@ import { taipeiDateKey } from "@/lib/product-no";
 type StockLine = {
   productId: string | Types.ObjectId;
   variantName: string;
+  // 款式底下的顏色（沒有分顏色時是空字串）
+  colorName?: string;
   customColor: string;
   options?: string;
   madeToOrder?: boolean;
@@ -26,6 +28,27 @@ async function changeStock(line: StockLine, delta: number) {
 
   if (line.customColor && hasVariants) return true;
   if (!line.customColor && hasVariants) {
+    // 款式底下有分顏色：扣那個顏色，同時扣款式和產品的總數
+    const variant = (product.variants ?? []).find((v) => v.name === line.variantName);
+    if (line.colorName && (variant?.colors ?? []).some((c) => c.name === line.colorName)) {
+      const filter =
+        delta < 0
+          ? {
+              _id: id,
+              variants: {
+                $elemMatch: { name: line.variantName, colors: { $elemMatch: { name: line.colorName, stock: { $gte: -delta } } } },
+              },
+            }
+          : { _id: id };
+      const r = await ProductModel.updateOne(
+        filter,
+        { $inc: { "variants.$[v].colors.$[c].stock": delta, "variants.$[v].stock": delta, stock: delta } },
+        { arrayFilters: [{ "v.name": line.variantName }, { "c.name": line.colorName }] },
+      );
+      return r.matchedCount === 1 || delta > 0;
+    }
+    // 補回時顏色已經被刪掉了：當作成功（不知道要補到哪裡）
+    if (line.colorName && delta > 0) return true;
     const filter =
       delta < 0
         ? { _id: id, variants: { $elemMatch: { name: line.variantName, stock: { $gte: -delta } } } }
@@ -56,6 +79,7 @@ export async function reserveStock(lines: StockLine[]) {
 export function stockLineOf(item: {
   productId: Types.ObjectId | string;
   variantName?: string | null;
+  colorName?: string | null;
   customColor?: string | null;
   options?: string | null;
   madeToOrder?: boolean | null;
@@ -64,6 +88,7 @@ export function stockLineOf(item: {
   return {
     productId: item.productId.toString(),
     variantName: item.variantName ?? "",
+    colorName: item.colorName ?? "",
     customColor: item.customColor ?? "",
     options: item.options ?? "",
     madeToOrder: item.madeToOrder ?? false,

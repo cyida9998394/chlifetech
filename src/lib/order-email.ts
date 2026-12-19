@@ -4,6 +4,7 @@ import type { SiteInfo } from "@/lib/site-info-types";
 import { deliveryLabel } from "@/lib/delivery";
 import { BRAND, BRAND_SOFT, NAVY, SIGNATURE_TEXT, SITE_URL, emailLayout, escapeHtml } from "@/lib/email-layout";
 import { sendMail } from "@/lib/mailer";
+import { specLabel } from "@/lib/product-options";
 import { PREFERRED_DATE_NOTICE, cvsBrandLabel, isEcpayPayment, paymentMethodLabel, preferredTimeLabel } from "@/lib/order-options";
 
 export type OrderEmailData = {
@@ -241,6 +242,7 @@ export function orderEmailDataOf(o: {
   items: {
     name: string;
     variantName?: string | null;
+    colorName?: string | null;
     customColor?: string | null;
     imageUrl?: string | null;
     price: number;
@@ -271,7 +273,7 @@ export function orderEmailDataOf(o: {
     createdAt: o.createdAt,
     items: o.items.map((i) => ({
       name: i.name,
-      variantName: i.variantName ?? "",
+      variantName: specLabel(i.variantName, i.colorName),
       customColor: i.customColor ?? "",
       imageUrl: i.imageUrl ?? "",
       price: i.price,

@@ -18,7 +18,13 @@ export type ManualOrderProduct = {
   // 客製品（有開客製配色的商品）：接單製作、不扣庫存
   madeToOrder: boolean;
   variantLabel: string;
-  variants: { name: string; stock: number; parts: { label: string; palette: PaletteKey }[] }[];
+  variants: {
+    name: string;
+    stock: number;
+    // 款式底下的顏色（沒有分顏色就是空的）
+    colors: { name: string; stock: number }[];
+    parts: { label: string; palette: PaletteKey }[];
+  }[];
 };
 
 // colors：客製配色（部位 → 顏色名稱，空字串 = 原色）
@@ -26,6 +32,8 @@ type Line = {
   key: number;
   productId: string;
   variantName: string;
+  // 款式底下的顏色
+  colorName: string;
   quantity: number;
   price: number;
   note: string;
@@ -54,7 +62,7 @@ export default function ManualOrderForm({
   const [email, setEmail] = useState("");
   const [lineId, setLineId] = useState("");
   const [orderDate, setOrderDate] = useState(today);
-  const [lines, setLines] = useState<Line[]>([{ key: 0, productId: "", variantName: "", quantity: 1, price: 0, note: "", colors: {} }]);
+  const [lines, setLines] = useState<Line[]>([{ key: 0, productId: "", variantName: "", colorName: "", quantity: 1, price: 0, note: "", colors: {} }]);
   const [paymentMethod, setPaymentMethod] = useState<"store" | "transfer">("store");
   const [paid, setPaid] = useState(false);
   const [deductStock, setDeductStock] = useState(true);
@@ -74,7 +82,8 @@ export default function ManualOrderForm({
   function pickProduct(key: number, productId: string) {
     const p = productOf(productId);
     // 換商品時帶入原價，之後可以改（例如親友價）
-    patch(key, { productId, variantName: p?.variants[0]?.name ?? "", price: p?.price ?? 0, colors: {} });
+    const first = p?.variants[0];
+    patch(key, { productId, variantName: first?.name ?? "", colorName: first?.colors[0]?.name ?? "", price: p?.price ?? 0, colors: {} });
   }
 
   async function submit(e: React.FormEvent) {
@@ -88,7 +97,7 @@ export default function ManualOrderForm({
         email,
         lineId,
         orderDate,
-        items: lines.filter((l) => l.productId).map(({ productId, variantName, quantity, price, note, colors }) => ({ productId, variantName, quantity, price, note, colors })),
+        items: lines.filter((l) => l.productId).map(({ productId, variantName, colorName, quantity, price, note, colors }) => ({ productId, variantName, colorName, quantity, price, note, colors })),
         paymentMethod,
         paid,
         deductStock,
@@ -172,7 +181,8 @@ export default function ManualOrderForm({
           {lines.map((l) => {
             const p = productOf(l.productId);
             const variant = p?.variants.find((v) => v.name === l.variantName);
-            const stock = p ? (p.variants.length > 0 ? (variant?.stock ?? 0) : p.stock) : null;
+            const subColor = variant?.colors.find((c) => c.name === l.colorName);
+            const stock = p ? (p.variants.length > 0 ? ((variant?.colors.length ? subColor?.stock : variant?.stock) ?? 0) : p.stock) : null;
             return (
               <div key={l.key} className="flex flex-wrap items-end gap-2 rounded-xl border border-line bg-cream/40 p-3">
                 <label className="flex min-w-0 flex-1 basis-56 flex-col gap-1 text-xs text-ink/60">
@@ -190,10 +200,33 @@ export default function ManualOrderForm({
                 {p && p.variants.length > 0 && (
                   <label className="flex basis-36 flex-col gap-1 text-xs text-ink/60">
                     {p.variantLabel}
-                    <select required value={l.variantName} onChange={(e) => patch(l.key, { variantName: e.target.value, colors: {} })} className={inputClass}>
+                    <select
+                      required
+                      value={l.variantName}
+                      onChange={(e) =>
+                        patch(l.key, {
+                          variantName: e.target.value,
+                          colorName: p.variants.find((v) => v.name === e.target.value)?.colors[0]?.name ?? "",
+                          colors: {},
+                        })
+                      }
+                      className={inputClass}
+                    >
                       {p.variants.map((v) => (
                         <option key={v.name} value={v.name}>
                           {v.name}（庫存 {v.stock}）
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {variant && variant.colors.length > 0 && (
+                  <label className="flex basis-32 flex-col gap-1 text-xs text-ink/60">
+                    顏色
+                    <select required value={l.colorName} onChange={(e) => patch(l.key, { colorName: e.target.value })} className={inputClass}>
+                      {variant.colors.map((c) => (
+                        <option key={c.name} value={c.name}>
+                          {c.name}（庫存 {c.stock}）
                         </option>
                       ))}
                     </select>
@@ -289,7 +322,7 @@ export default function ManualOrderForm({
           })}
           <button
             type="button"
-            onClick={() => setLines((prev) => [...prev, { key: nextKey++, productId: "", variantName: "", quantity: 1, price: 0, note: "", colors: {} }])}
+            onClick={() => setLines((prev) => [...prev, { key: nextKey++, productId: "", variantName: "", colorName: "", quantity: 1, price: 0, note: "", colors: {} }])}
             className="self-start rounded-full border border-brand-navy px-4 py-1.5 text-xs font-medium text-brand-navy transition-colors hover:bg-brand-navy hover:text-white"
           >
             ＋ 再加一項商品

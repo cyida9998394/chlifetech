@@ -62,6 +62,8 @@ export function isValidImageUrl(url: string) {
 // 產品顏色：每個顏色有自己的名稱、色票、庫存，也可以有自己的照片；價格共用
 export const MAX_VARIANTS = 20;
 export const MAX_VARIANT_NAME = 20;
+// 一個款式底下最多幾個顏色
+export const MAX_VARIANT_COLORS = 12;
 
 export type ProductVariant = {
   id?: string;
@@ -77,7 +79,17 @@ export type ProductVariant = {
   // 客製配色（選填）：遮罩對齊的照片（空白 = 用封面照）和換色部位
   customBaseUrl: string;
   customParts: CustomPart[];
+  // 款式底下再分顏色（選填）：有設定時，款式的庫存是各顏色庫存的總和
+  colors?: VariantColor[];
 };
+
+// 款式底下的顏色：名稱、色票、庫存、照片（選填，選到這個顏色時產品頁主圖換成這張）
+export type VariantColor = { name: string; color: string; stock: number; imageUrl?: string };
+
+// 規格文字：款式＋顏色，例如「小電玩款・黑」
+export function specLabel(variantName?: string | null, colorName?: string | null) {
+  return [variantName, colorName].filter(Boolean).join("・");
+}
 
 export const MAX_VARIANT_SIZE = 40;
 export const MAX_VARIANT_WEIGHT = 40;

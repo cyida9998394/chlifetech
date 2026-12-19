@@ -74,6 +74,17 @@ export const CUSTOM_LEAD_DAYS = 14;
 // 「原色」= 不換色，維持照片上的顏色
 export const ORIGINAL_COLOR = "原色";
 
+// 款式底下可以分的現貨顏色：原色＋線材的八色（後台只能從這裡勾選）
+// 原色的色票只是後台和資料用，前台顯示成「原色」文字
+export const STYLE_COLOR_OPTIONS: readonly { name: string; hex: string }[] = [
+  { name: ORIGINAL_COLOR, hex: "#e8e2d4" },
+  ...PALETTES.filament.colors,
+];
+
+export function styleColorHex(name: string) {
+  return STYLE_COLOR_OPTIONS.find((c) => c.name === name)?.hex ?? null;
+}
+
 export type CustomSelection = { part: string; color: string };
 
 export function colorHex(palette: PaletteKey, name: string) {

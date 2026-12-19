@@ -27,6 +27,8 @@ export default async function NewManualOrderPage() {
     variants: (p.variants ?? []).map((v) => ({
       name: v.name,
       stock: v.stock,
+      // 款式底下的顏色
+      colors: (v.colors ?? []).map((c) => ({ name: c.name, stock: c.stock })),
       // 客製商品的換色部位（只要名稱和色盤，後台用文字下拉選單選）
       parts: p.colorCustom?.enabled
         ? (v.customParts ?? []).map((part) => ({ label: part.label, palette: part.palette === "cord" ? ("cord" as const) : ("filament" as const) }))

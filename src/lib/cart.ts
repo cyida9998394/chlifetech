@@ -23,7 +23,15 @@ type ProductLike = {
   channels?: string[] | null;
   price: number;
   stock: number;
-  variants?: { name: string; stock: number; imageUrl?: string | null; customParts?: CustomPartLike[] | null }[] | null;
+  variants?:
+    | {
+        name: string;
+        stock: number;
+        imageUrl?: string | null;
+        customParts?: CustomPartLike[] | null;
+        colors?: { name: string; stock: number; imageUrl?: string | null }[] | null;
+      }[]
+    | null;
   colorCustom?: { enabled?: boolean | null; twoToneSurcharge?: number | null; orderable?: boolean | null } | null;
 };
 
@@ -61,13 +69,18 @@ export function resolveOptions(p: ProductLike, variantName: string, input: Recor
   };
 }
 
-// 這個產品（和顏色）現在可以買幾個；0 = 不能買
-export function availableStock(p: ProductLike, variantName: string) {
+// 這個產品（和顏色、款式底下的顏色）現在可以買幾個；0 = 不能買
+export function availableStock(p: ProductLike, variantName: string, colorName = "") {
   if (p.status !== "published" || !channelsOf(p).includes("website") || p.price <= 0) return 0;
   if (purchaseModeOf(p) === "shopee") return 0;
   const variants = p.variants ?? [];
-  if (variants.length === 0) return variantName ? 0 : p.stock;
-  return variants.find((v) => v.name === variantName)?.stock ?? 0;
+  if (variants.length === 0) return variantName || colorName ? 0 : p.stock;
+  const variant = variants.find((v) => v.name === variantName);
+  if (!variant) return 0;
+  const colors = variant.colors ?? [];
+  // 款式有分顏色就一定要選顏色；沒分顏色就不能帶顏色
+  if (colors.length === 0) return colorName ? 0 : variant.stock;
+  return colors.find((c) => c.name === colorName)?.stock ?? 0;
 }
 
 // 客製款（有選配色）接單製作：只要商品可以在官網買就能下單，不看庫存
@@ -84,6 +97,8 @@ export type CartLine = {
   name: string;
   imageUrl: string;
   variantName: string;
+  // 款式底下的顏色；沒有分顏色時是空字串
+  colorName: string;
   customColor: string;
   // 客製配色：購物車裡存的字串、顯示文字、每件加價（已含在 price 裡）
   optionsKey: string;
@@ -117,8 +132,10 @@ export async function getCartLines(userId: string): Promise<CartLine[]> {
         productId: p._id.toString(),
         productNo: p.productNo ?? "",
         name: p.name,
-        imageUrl: variant?.imageUrl || p.imageUrl || "",
+        imageUrl:
+          (variant?.colors ?? []).find((c) => c.name === item.colorName)?.imageUrl || variant?.imageUrl || p.imageUrl || "",
         variantName: item.variantName ?? "",
+        colorName: item.colorName ?? "",
         customColor: item.customColor ?? "",
         optionsKey: item.options ?? "",
         options: optionsValid ? resolved.label : selectionsLabel(selections),
@@ -131,7 +148,7 @@ export async function getCartLines(userId: string): Promise<CartLine[]> {
           : item.options
             ? madeToOrderStock(p)
             : Math.min(
-                item.customColor ? availableStock({ ...p, variants: [] }, "") : availableStock(p, item.variantName ?? ""),
+                item.customColor ? availableStock({ ...p, variants: [] }, "") : availableStock(p, item.variantName ?? "", item.colorName ?? ""),
                 MAX_CART_QUANTITY,
               ),
         shopeeUrl: channelsOf(p).includes("shopee") && p.shopeeUrl ? p.shopeeUrl : null,

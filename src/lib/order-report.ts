@@ -23,6 +23,7 @@ export type ReportOrder = {
     productNo?: string | null;
     name: string;
     variantName?: string | null;
+    colorName?: string | null;
     customColor?: string | null;
     options?: string | null;
     price: number;
@@ -123,7 +124,7 @@ export function itemsCsv(orders: ReportOrder[]) {
     for (const i of o.items) {
       const option = i.customColor
         ? `自訂 ${i.customColor.toUpperCase()}`
-        : [i.variantName, i.options].filter(Boolean).join("・");
+        : [i.variantName, i.colorName, i.options].filter(Boolean).join("・");
       rows.push([
         o.orderNo,
         taipeiDate(o.createdAt),

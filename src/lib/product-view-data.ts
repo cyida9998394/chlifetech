@@ -43,6 +43,7 @@ export function toProductViewData(product: PublicProduct): ProductViewData {
         maskUrl: part.maskUrl ?? "",
         lift: part.lift ?? 1,
       })),
+      colors: (v.colors ?? []).map((c) => ({ name: c.name, color: c.color, stock: c.stock, imageUrl: c.imageUrl ?? "" })),
     })),
     colorCustom: product.colorCustom?.enabled
       ? { twoToneSurcharge: product.colorCustom.twoToneSurcharge ?? 0, orderable: product.colorCustom.orderable ?? false }

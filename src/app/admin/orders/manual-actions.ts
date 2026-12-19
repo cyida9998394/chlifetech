@@ -31,6 +31,8 @@ export type ManualOrderInput = {
   items: {
     productId: string;
     variantName: string;
+    // 款式底下的顏色（款式有分顏色時必填）
+    colorName?: string;
     quantity: number;
     price: number;
     note: string;
@@ -108,6 +110,11 @@ export async function createManualOrder(input: ManualOrderInput): Promise<Manual
     const variantName = String(raw?.variantName ?? "");
     const variant = variants.find((v) => v.name === variantName);
     if (variants.length > 0 && !variant) return { ok: false, message: `請選擇「${product.name}」的款式或顏色。` };
+    const subColors = variant?.colors ?? [];
+    const colorName = subColors.length > 0 ? String(raw?.colorName ?? "") : "";
+    if (subColors.length > 0 && !subColors.some((c) => c.name === colorName)) {
+      return { ok: false, message: `請選擇「${product.name}」${variantName}的顏色。` };
+    }
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
       return { ok: false, message: `「${product.name}」的數量要是 1～${MAX_QUANTITY} 的整數。` };
     }
@@ -125,8 +132,9 @@ export async function createManualOrder(input: ManualOrderInput): Promise<Manual
       productNo: product.productNo ?? "",
       name: product.name,
       variantName: variants.length > 0 ? variantName : "",
+      colorName,
       customColor: "",
-      imageUrl: variant?.imageUrl || product.imageUrl || "",
+      imageUrl: subColors.find((c) => c.name === colorName)?.imageUrl || variant?.imageUrl || product.imageUrl || "",
       price,
       quantity,
       note: itemNote,
